@@ -1,0 +1,68 @@
+# Run from the repo root (promtool needs the rule groups only, not the PrometheusRule):
+#   yq '.spec' rules/k8soptimizer-rules.yaml > rules/tests/k8soptimizer-rules.promtool.yaml
+#   promtool test rules rules/tests/k8soptimizer-rules_test.yaml
+rule_files:
+  - k8soptimizer-rules.promtool.yaml
+evaluation_interval: 1m
+
+tests:
+  # Two runs of a Job created by a tool share one workload; a Deployment keeps its name.
+  - interval: 1m
+    input_series:
+      - series: 'namespace_workload_pod:kube_pod_owner:relabel{cluster="c1", namespace="bi", pod="mage-prep-553699-abcde", workload="mage-prep-553699", workload_type="job"}'
+        values: '1x5'
+      - series: 'namespace_workload_pod:kube_pod_owner:relabel{cluster="c1", namespace="bi", pod="mage-prep-553700-fghij", workload="mage-prep-553700", workload_type="job"}'
+        values: '1x5'
+      - series: 'namespace_workload_pod:kube_pod_owner:relabel{cluster="c1", namespace="bi", pod="api-7d9c5b8kzq-x2x4p", workload="api-v2", workload_type="deployment"}'
+        values: '1x5'
+      - series: 'kube_pod_container_resource_requests{cluster="c1", namespace="bi", pod="mage-prep-553699-abcde", container="main", resource="cpu"}'
+        values: '0.5x5'
+      - series: 'kube_pod_container_resource_requests{cluster="c1", namespace="bi", pod="mage-prep-553700-fghij", container="main", resource="cpu"}'
+        values: '1x5'
+      - series: 'kube_pod_container_resource_requests{cluster="c1", namespace="bi", pod="api-7d9c5b8kzq-x2x4p", container="api", resource="cpu"}'
+        values: '0.25x5'
+    promql_expr_test:
+      - expr: kube_workload_container_resource_requests
+        eval_time: 2m
+        exp_samples:
+          - labels: 'kube_workload_container_resource_requests{cluster="c1", namespace="bi", workload="mage-prep", container="main", resource="cpu"}'
+            value: 1
+          - labels: 'kube_workload_container_resource_requests{cluster="c1", namespace="bi", workload="api-v2", container="api", resource="cpu"}'
+            value: 0.25
+
+  # A CI build container OOM-killed: the pod never restarts and kube-state-metrics reports it
+  # terminated for 30 s before the runner deletes it. Seen in the evaluation that follows.
+  - interval: 30s
+    input_series:
+      - series: 'kube_pod_container_status_terminated_reason{job="kube-state-metrics", cluster="c1", namespace="gitlab-runner", pod="runner-a", container="build", reason="OOMKilled"}'
+        values: '_x5 1 _x4'
+      - series: 'kube_pod_labels{job="kube-state-metrics", cluster="c1", namespace="gitlab-runner", pod="runner-a", label_gitlab_project="mobile-app", label_gitlab_job_name="build"}'
+        values: '1x5 _x4'
+    promql_expr_test:
+      - expr: gitlab_job_container_resource_usage_memory_oom_killed
+        eval_time: 1m
+        exp_samples: []
+      - expr: gitlab_job_container_resource_usage_memory_oom_killed
+        eval_time: 3m
+        exp_samples:
+          - labels: 'gitlab_job_container_resource_usage_memory_oom_killed{cluster="c1", namespace="gitlab-runner", label_gitlab_project="mobile-app", label_gitlab_job_name="build", container="build"}'
+            value: 1
+      - expr: gitlab_job_container_resource_usage_memory_oom_killed
+        eval_time: 5m
+        exp_samples: []
+
+  # A workload container restarted after an OOM kill.
+  - interval: 1m
+    input_series:
+      - series: 'namespace_workload_pod:kube_pod_owner:relabel{cluster="c1", namespace="prod", pod="api-1", workload="api", workload_type="deployment"}'
+        values: '1x10'
+      - series: 'kube_pod_container_status_restarts_total{cluster="c1", namespace="prod", pod="api-1", container="api"}'
+        values: '0 0 0 1 1 1 1 1 1 1 1'
+      - series: 'kube_pod_container_status_last_terminated_reason{cluster="c1", namespace="prod", pod="api-1", container="api", reason="OOMKilled"}'
+        values: '_x3 1x7'
+    promql_expr_test:
+      - expr: kube_workload_container_resource_usage_memory_oom_killed
+        eval_time: 5m
+        exp_samples:
+          - labels: 'kube_workload_container_resource_usage_memory_oom_killed{cluster="c1", namespace="prod", workload="api", workload_type="deployment", container="api"}'
+            value: 1
