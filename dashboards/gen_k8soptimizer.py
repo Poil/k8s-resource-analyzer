@@ -33,7 +33,7 @@ KINDS = {
         "tags": ["k8soptimizer"],
         "table_title": "Historical CPU & Memory Baseline ($long_period)",
         "table_height": 13,
-        "sort": "Mem Req/Max Ratio",
+        "sort": "CPU Waste (Cores)",
         "prefix": "kube_workload_container",
         "var_metric": "kube_workload_container_resource_usage_cpu_cores_sum",
         # (label, variable, column)
@@ -48,7 +48,7 @@ KINDS = {
         "tags": ["gitlab-runner", "k8soptimizer"],
         "table_title": "Historical CPU & Memory Baseline ($long_period) - GitLab Runners",
         "table_height": 34,
-        "sort": "Memory Request",
+        "sort": "CPU Waste (Cores)",
         "prefix": "gitlab_job_container",
         "var_metric": "gitlab_job_container_resource_usage_cpu_cores_max",
         "keys": [("label_gitlab_project", "project", "GitLab Project"),
@@ -60,9 +60,15 @@ KINDS = {
 
 # Table columns: (refId, column name), in display order after the label columns.
 COLUMNS = [("A", "CPU Avg (Cores)"), ("B", "CPU Max (Cores)"), ("REQ_CPU", "CPU Request"),
-           ("E", "CPU Limit (Cores)"), ("C", "Memory Avg"), ("D", "Memory Max"), ("REQ_MEM", "Memory Request"),
-           ("F", "Memory Limit"), ("G", "CPU Req/Max Ratio"), ("I", "CPU Req/Avg Ratio"),
-           ("H", "Mem Req/Max Ratio")]
+           ("SUG_CPU", "CPU Suggested"), ("E", "CPU Limit (Cores)"), ("WASTE_CPU", "CPU Waste (Cores)"),
+           ("C", "Memory Avg"), ("D", "Memory Max"), ("REQ_MEM", "Memory Request"), ("SUG_MEM", "Memory Suggested"),
+           ("F", "Memory Limit"), ("WASTE_MEM", "Memory Waste"), ("G", "CPU Req/Max Ratio"),
+           ("I", "CPU Req/Avg Ratio"), ("H", "Mem Req/Max Ratio"), ("OOM", "OOM Kills")]
+
+# Suggested requests: CPU = p95 of the per-minute max usage + 15 %, rounded up to 10m; memory = max usage + 20 %,
+# rounded up to 64 MiB.
+CPU_P95_MARGIN = 1.15
+MEMORY_MARGIN = 1.2
 
 # Rows dropped from the table (match any): (filter, variable, column).
 FILTERS = [("lower", "min_cpu_requests", "CPU Request"),
@@ -118,14 +124,24 @@ def queries(k):
                    f'[$long_period])\n  )')
             return f"(\n  {req}\n  /\n  ({usage(agg, metric)} > 0)\n)"
 
+    # p95 of the per-minute max usage over the period.
+    cpu_p95 = (f"max(quantile_over_time(0.95, {p}_resource_usage_cpu_cores_max{{{sel}, container!=\"\", $Filters}}"
+               f"[$long_period])) by ({by})")
+    req_cpu, req_mem = spec("requests", "cpu"), spec("requests", "memory")
     return {
+        "SUG_CPU": f"ceil(\n  {cpu_p95}\n  * {CPU_P95_MARGIN} * 100\n) / 100",
+        "WASTE_CPU": f"clamp_min(\n  {req_cpu}\n  - on({by})\n  {usage('max', 'cpu_cores_max')},\n  0\n)",
+        "SUG_MEM": f"ceil(\n  {usage('max', 'memory_bytes_max')}\n  * {MEMORY_MARGIN} / 67108864\n) * 67108864",
+        "WASTE_MEM": f"clamp_min(\n  {req_mem}\n  - on({by})\n  {usage('max', 'memory_bytes_max')},\n  0\n)",
+        # Max over the period of the OOM-killed containers seen at once: > 0 means at least one OOM kill.
+        "OOM": f"max(max_over_time({p}_resource_usage_memory_oom_killed{{{sel}, $Filters}}[$long_period])) by ({by})",
         "A": usage("avg", "cpu_cores_avg"),
         "B": usage("max", "cpu_cores_max"),
-        "REQ_CPU": spec("requests", "cpu"),
+        "REQ_CPU": req_cpu,
         "E": spec("limits", "cpu"),
         "C": usage("avg", "memory_bytes_avg"),
         "D": usage("max", "memory_bytes_max"),
-        "REQ_MEM": spec("requests", "memory"),
+        "REQ_MEM": req_mem,
         "F": spec("limits", "memory"),
         "G": ratio("cpu", "max", "cpu_cores_max"),
         "I": ratio("cpu", "avg", "cpu_cores_avg"),
@@ -152,6 +168,7 @@ def table(k):
         overrides += [by_name(f"{prefix} Avg{suffix}", unit, color("palette-classic")),
                       by_name(f"{prefix} Max{suffix}", unit, color("palette-classic")),
                       by_name(f"{prefix} Request", unit, color("fixed", "super-light-yellow")),
+                      by_name(f"{prefix} Suggested", unit, color("fixed", "green")),
                       by_name(f"{prefix} Limit{suffix}", unit, color("fixed", "dark-purple"))]
     overrides.append({"matcher": {"id": "byRegexp", "options": "/.*Ratio/"}, "properties": [
         {"id": "unit", "value": "percentunit"}, {"id": "decimals", "value": 0},
@@ -159,12 +176,28 @@ def table(k):
         {"id": "thresholds", "value": {"mode": "absolute", "steps": [
             {"color": "super-light-blue", "value": None}, {"color": "#6ED0E0", "value": 1},
             {"color": "#EAB839", "value": 1.2}, {"color": "orange", "value": 1.5}, {"color": "red", "value": 2}]}}]})
+    # Memory requested under the max usage: the container can be OOM-killed when its node runs short.
+    overrides.append(by_name("Mem Req/Max Ratio", {"id": "thresholds", "value": {"mode": "absolute", "steps": [
+        {"color": "red", "value": None}, {"color": "#6ED0E0", "value": 1}, {"color": "#EAB839", "value": 1.2},
+        {"color": "orange", "value": 1.5}, {"color": "red", "value": 2}]}}))
+
+    def waste(name, unit, orange, red):
+        return by_name(name, unit, {"id": "custom.cellOptions", "value": {"type": "color-background"}},
+                       {"id": "thresholds", "value": {"mode": "absolute", "steps": [
+                           {"color": "transparent", "value": None}, {"color": "orange", "value": orange},
+                           {"color": "red", "value": red}]}})
+    overrides += [waste("CPU Waste (Cores)", {"id": "decimals", "value": 2}, 0.5, 1),
+                  waste("Memory Waste", mem, 2 ** 30, 4 * 2 ** 30),
+                  waste("OOM Kills", {"id": "decimals", "value": 0}, 1, 1)]
     names = labels + [(f"Value #{ref}", col) for ref, col in COLUMNS]
     return {
         "type": "table", "title": k["table_title"], "datasource": DS,
-        "description": "Requests and limits against the usage recorded over $long_period. Ratio = request / "
-                       "usage: blue under 100 %, then yellow, orange from 150 % and red from 200 % of the usage "
-                       "(over-provisioned). A limit at the max usage (purple) means throttling or OOM risk.",
+        "description": "Requests and limits against the usage recorded over $long_period, sorted by the CPU "
+                       "reserved above the max usage, per replica (Waste). Suggested: CPU = p95 of the per-minute max usage "
+                       f"+ {round((CPU_P95_MARGIN - 1) * 100)} %, memory = max usage "
+                       f"+ {round((MEMORY_MARGIN - 1) * 100)} %. Ratio = request / usage: blue under 100 %, then "
+                       "yellow, orange from 150 % and red from 200 % (over-provisioned); memory under 100 % is red "
+                       "(OOM risk). OOM Kills > 0: the container was OOM-killed in the period.",
         "targets": [{"datasource": DS, "editorMode": "code", "expr": q[ref], "format": "table", "instant": True,
                      "range": False, "refId": ref} for ref, _ in COLUMNS],
         "transformations": [
@@ -218,28 +251,29 @@ def graphs(k):
                        f"{agg.capitalize()} - {{{{container}}}}", ref, hide=agg != "sum")
                 for agg, ref in (("min", "A"), ("avg", "B"), ("max", "C"), ("sum", "D"))]
 
-    baseline = "1W Average Baseline"
-    return [
+    baseline = "7-day average"
+    panels = [
         (timeseries("CPU Cores Usage", usage("cpu_cores")), 11),
         (timeseries("Memory Bytes Usage", usage("memory_bytes"), unit="bytes"), 10),
-        (timeseries("CPU 1-Week Prediction vs Actual", [
+    ]
+    if k is KINDS["workload"]:
+        # The 7-day average is recorded once an hour: last_over_time keeps it drawn between two evaluations.
+        panels.append((timeseries("CPU: actual vs 7-day average", [
             target(f"max by (cluster, namespace, container) ({p}_resource_usage_cpu_cores_sum{{{sel}}})",
                    "Actual CPU Sum - {{container}}", "A"),
             target(f"max by (cluster, namespace, container) "
-                   f"({p}_resource_usage_cpu_cores_sum:avg_over_time_1w{{{sel}}})",
+                   f"(last_over_time({p}_resource_usage_cpu_cores_sum:avg_over_time_1w{{{sel}}}[1h]))",
                    baseline + " - {{container}}", "B")], fill=0,
             overrides=[{"matcher": {"id": "byRegexp", "options": f"/{baseline}.*/"}, "properties": [
                 {"id": "custom.lineStyle", "value": {"fill": "dash", "dash": [10, 10]}},
-                color("fixed", "yellow")]}]), 10),
-        ({"type": "stat", "title": "OOM Killed Events", "datasource": DS,
-          "targets": [{"datasource": DS, "expr": f"{p}_resource_usage_memory_oom_killed{{{sel}}}",
-                       "legendFormat": "{{cluster}} / {{container}}", "refId": "A"}],
-          "fieldConfig": {"defaults": {"color": {"mode": "thresholds"}, "thresholds": {"mode": "absolute", "steps": [
-              {"color": "green", "value": None}, {"color": "red", "value": 1}]}}, "overrides": []},
-          "options": {"colorMode": "value", "graphMode": "area", "justifyMode": "auto", "orientation": "auto",
-                      "reduceOptions": {"calcs": ["lastNotNull"], "fields": "", "values": False},
-                      "textMode": "auto", "wideLayout": True}}, 9),
-    ]
+                color("fixed", "yellow")]}]), 10))
+    oom = timeseries("OOM Kills", [target(f"max by ({by}) ({p}_resource_usage_memory_oom_killed{{{sel}}})",
+                                          "{{container}}", "A")], fill=80)
+    oom["description"] = "Containers OOM-killed, when it happened."
+    oom["fieldConfig"]["defaults"].update({"decimals": 0, "min": 0})
+    oom["fieldConfig"]["defaults"]["custom"].update({"drawStyle": "bars", "lineWidth": 1})
+    panels.append((oom, 9))
+    return panels
 
 
 def custom(name, label, options, current):

@@ -552,7 +552,7 @@
     {
       "type": "row",
       "title": "$cluster",
-      "id": 6,
+      "id": 5,
       "collapsed": false,
       "repeat": "cluster",
       "gridPos": {
@@ -570,7 +570,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "Requests and limits against the usage recorded over $long_period. Ratio = request / usage: blue under 100 %, then yellow, orange from 150 % and red from 200 % of the usage (over-provisioned). A limit at the max usage (purple) means throttling or OOM risk.",
+      "description": "Requests and limits against the usage recorded over $long_period, sorted by the CPU reserved above the max usage, per replica (Waste). Suggested: CPU = p95 of the per-minute max usage + 15 %, memory = max usage + 20 %. Ratio = request / usage: blue under 100 %, then yellow, orange from 150 % and red from 200 % (over-provisioned); memory under 100 % is red (OOM risk). OOM Kills > 0: the container was OOM-killed in the period.",
       "targets": [
         {
           "datasource": {
@@ -614,11 +614,35 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
+          "expr": "ceil(\n  max(quantile_over_time(0.95, gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)\n  * 1.15 * 100\n) / 100",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "SUG_CPU"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
           "expr": "max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_limits{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n)",
           "format": "table",
           "instant": true,
           "range": false,
           "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "clamp_min(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n)\n  - on(namespace, label_gitlab_project, label_gitlab_job_name, container)\n  max(max_over_time(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container),\n  0\n)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "WASTE_CPU"
         },
         {
           "datasource": {
@@ -662,11 +686,35 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
+          "expr": "ceil(\n  max(max_over_time(gitlab_job_container_resource_usage_memory_bytes_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)\n  * 1.2 / 67108864\n) * 67108864",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "SUG_MEM"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
           "expr": "max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_limits{resource=\"memory\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n)",
           "format": "table",
           "instant": true,
           "range": false,
           "refId": "F"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "clamp_min(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_requests{resource=\"memory\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n)\n  - on(namespace, label_gitlab_project, label_gitlab_job_name, container)\n  max(max_over_time(gitlab_job_container_resource_usage_memory_bytes_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container),\n  0\n)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "WASTE_MEM"
         },
         {
           "datasource": {
@@ -703,6 +751,18 @@
           "instant": true,
           "range": false,
           "refId": "H"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max(max_over_time(gitlab_job_container_resource_usage_memory_oom_killed{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "OOM"
         }
       ],
       "transformations": [
@@ -724,14 +784,19 @@
               "Value #A": 4,
               "Value #B": 5,
               "Value #REQ_CPU": 6,
-              "Value #E": 7,
-              "Value #C": 8,
-              "Value #D": 9,
-              "Value #REQ_MEM": 10,
-              "Value #F": 11,
-              "Value #G": 12,
-              "Value #I": 13,
-              "Value #H": 14
+              "Value #SUG_CPU": 7,
+              "Value #E": 8,
+              "Value #WASTE_CPU": 9,
+              "Value #C": 10,
+              "Value #D": 11,
+              "Value #REQ_MEM": 12,
+              "Value #SUG_MEM": 13,
+              "Value #F": 14,
+              "Value #WASTE_MEM": 15,
+              "Value #G": 16,
+              "Value #I": 17,
+              "Value #H": 18,
+              "Value #OOM": 19
             },
             "renameByName": {
               "namespace": "Namespace",
@@ -741,14 +806,19 @@
               "Value #A": "CPU Avg (Cores)",
               "Value #B": "CPU Max (Cores)",
               "Value #REQ_CPU": "CPU Request",
+              "Value #SUG_CPU": "CPU Suggested",
               "Value #E": "CPU Limit (Cores)",
+              "Value #WASTE_CPU": "CPU Waste (Cores)",
               "Value #C": "Memory Avg",
               "Value #D": "Memory Max",
               "Value #REQ_MEM": "Memory Request",
+              "Value #SUG_MEM": "Memory Suggested",
               "Value #F": "Memory Limit",
+              "Value #WASTE_MEM": "Memory Waste",
               "Value #G": "CPU Req/Max Ratio",
               "Value #I": "CPU Req/Avg Ratio",
-              "Value #H": "Mem Req/Max Ratio"
+              "Value #H": "Mem Req/Max Ratio",
+              "Value #OOM": "OOM Kills"
             }
           }
         },
@@ -914,6 +984,25 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "CPU Suggested"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 3
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "CPU Limit (Cores)"
             },
             "properties": [
@@ -988,6 +1077,25 @@
           {
             "matcher": {
               "id": "byName",
+              "options": "Memory Suggested"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
               "options": "Memory Limit"
             },
             "properties": [
@@ -1054,6 +1162,156 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mem Req/Max Ratio"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "#6ED0E0",
+                      "value": 1
+                    },
+                    {
+                      "color": "#EAB839",
+                      "value": 1.2
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1.5
+                    },
+                    {
+                      "color": "red",
+                      "value": 2
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU Waste (Cores)"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 2
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "transparent",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 0.5
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Memory Waste"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "transparent",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1073741824
+                    },
+                    {
+                      "color": "red",
+                      "value": 4294967296
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "OOM Kills"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "transparent",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
           }
         ]
       },
@@ -1064,7 +1322,7 @@
         "sortBy": [
           {
             "desc": true,
-            "displayName": "Memory Request"
+            "displayName": "CPU Waste (Cores)"
           }
         ]
       },
@@ -1079,7 +1337,7 @@
     {
       "type": "row",
       "title": "Usage Graphs for $cluster",
-      "id": 7,
+      "id": 6,
       "collapsed": true,
       "repeat": "cluster",
       "gridPos": {
@@ -1287,7 +1545,7 @@
         },
         {
           "type": "timeseries",
-          "title": "CPU 1-Week Prediction vs Actual",
+          "title": "OOM Kills",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -1299,21 +1557,10 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "max by (cluster, namespace, container) (gitlab_job_container_resource_usage_cpu_cores_sum{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
-              "legendFormat": "Actual CPU Sum - {{container}}",
+              "expr": "max by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_memory_oom_killed{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
+              "legendFormat": "{{container}}",
               "range": true,
               "refId": "A"
-            },
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${datasource}"
-              },
-              "editorMode": "code",
-              "expr": "max by (cluster, namespace, container) (gitlab_job_container_resource_usage_cpu_cores_sum:avg_over_time_1w{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
-              "legendFormat": "1W Average Baseline - {{container}}",
-              "range": true,
-              "refId": "B"
             }
           ],
           "fieldConfig": {
@@ -1323,9 +1570,9 @@
               },
               "unit": "none",
               "custom": {
-                "drawStyle": "line",
-                "fillOpacity": 0,
-                "lineWidth": 2,
+                "drawStyle": "bars",
+                "fillOpacity": 80,
+                "lineWidth": 1,
                 "lineInterpolation": "smooth",
                 "showPoints": "auto",
                 "spanNulls": false,
@@ -1333,35 +1580,11 @@
                   "group": "A",
                   "mode": "none"
                 }
-              }
+              },
+              "decimals": 0,
+              "min": 0
             },
-            "overrides": [
-              {
-                "matcher": {
-                  "id": "byRegexp",
-                  "options": "/1W Average Baseline.*/"
-                },
-                "properties": [
-                  {
-                    "id": "custom.lineStyle",
-                    "value": {
-                      "fill": "dash",
-                      "dash": [
-                        10,
-                        10
-                      ]
-                    }
-                  },
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "yellow"
-                    }
-                  }
-                ]
-              }
-            ]
+            "overrides": []
           },
           "options": {
             "legend": {
@@ -1376,74 +1599,13 @@
               "sort": "none"
             }
           },
+          "description": "Containers OOM-killed, when it happened.",
           "id": 4,
-          "gridPos": {
-            "h": 10,
-            "w": 24,
-            "x": 0,
-            "y": 57
-          }
-        },
-        {
-          "type": "stat",
-          "title": "OOM Killed Events",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "targets": [
-            {
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${datasource}"
-              },
-              "expr": "gitlab_job_container_resource_usage_memory_oom_killed{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"}",
-              "legendFormat": "{{cluster}} / {{container}}",
-              "refId": "A"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "thresholds"
-              },
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": null
-                  },
-                  {
-                    "color": "red",
-                    "value": 1
-                  }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "options": {
-            "colorMode": "value",
-            "graphMode": "area",
-            "justifyMode": "auto",
-            "orientation": "auto",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "textMode": "auto",
-            "wideLayout": true
-          },
-          "id": 5,
           "gridPos": {
             "h": 9,
             "w": 24,
             "x": 0,
-            "y": 67
+            "y": 57
           }
         }
       ]

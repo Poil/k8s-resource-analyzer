@@ -96,6 +96,10 @@ The Historical Baseline table at the center of the dashboard does the heavy lift
 * **Orange Background:** The workload is over-provisioned. The container is requesting up to 150% more resources than it has ever used in the selected time period.
 * **Red Background:** Severe waste. The container is requesting more than 200% of its historical maximum usage.
 * **Purple Text (Limits):** If the CPU or Memory Limit text turns purple, your hard limit is exactly equal to your maximum recorded usage, meaning the pod is likely being throttled or is at risk of an OOMKill during the next traffic spike.
+* **Waste columns:** request minus the maximum usage of one replica over the period, in cores and bytes (orange from 0.5 core / 1 GiB, red from 1 core / 4 GiB). The table is sorted by CPU Waste: the top rows are where a smaller request frees the most.
+* **Suggested columns:** CPU = p95 of the per-minute maximum usage + 15 %, rounded up to 10m; memory = maximum usage + 20 %, rounded up to 64 MiB. A starting point, not a rule: check the graphs below before applying them.
+* **Mem Req/Max Ratio under 100 % (red):** the container uses more memory than it requests and can be OOM-killed when its node runs short.
+* **OOM Kills > 0:** the container was OOM-killed during the period (the OOM Kills graph shows when).
 
 ---
 
