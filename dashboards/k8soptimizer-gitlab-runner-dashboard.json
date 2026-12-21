@@ -1,47 +1,19 @@
 {
-  "__inputs": [
-    {
-      "name": "DS_PROMETHEUS",
-      "label": "Prometheus",
-      "description": "",
-      "type": "datasource",
-      "pluginId": "prometheus",
-      "pluginName": "Prometheus"
-    }
+  "uid": "bdgfnps-gitlab",
+  "title": "k8soptimizer GitLab Runner Dashboard",
+  "tags": [
+    "gitlab-runner",
+    "k8soptimizer"
   ],
-  "__elements": {},
-  "__requires": [
-    {
-      "type": "grafana",
-      "id": "grafana",
-      "name": "Grafana",
-      "version": "12.3.1"
-    },
-    {
-      "type": "datasource",
-      "id": "prometheus",
-      "name": "Prometheus",
-      "version": "1.0.0"
-    },
-    {
-      "type": "panel",
-      "id": "stat",
-      "name": "Stat",
-      "version": ""
-    },
-    {
-      "type": "panel",
-      "id": "table",
-      "name": "Table",
-      "version": ""
-    },
-    {
-      "type": "panel",
-      "id": "timeseries",
-      "name": "Time series",
-      "version": ""
-    }
-  ],
+  "editable": true,
+  "graphTooltip": 0,
+  "schemaVersion": 42,
+  "timezone": "browser",
+  "refresh": "1m",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
   "annotations": {
     "list": [
       {
@@ -58,30 +30,810 @@
       }
     ]
   },
-  "editable": true,
-  "fiscalYearStartMonth": 0,
-  "graphTooltip": 0,
+  "templating": {
+    "list": [
+      {
+        "type": "datasource",
+        "name": "datasource",
+        "label": "Datasource",
+        "query": "prometheus",
+        "refresh": 1,
+        "includeAll": false,
+        "current": {},
+        "options": []
+      },
+      {
+        "type": "custom",
+        "name": "long_period",
+        "label": "Period",
+        "query": "1d, 3d, 7d, 14d, 30d",
+        "current": {
+          "text": "7d",
+          "value": "7d"
+        },
+        "options": [
+          {
+            "text": "1d",
+            "value": "1d",
+            "selected": false
+          },
+          {
+            "text": "3d",
+            "value": "3d",
+            "selected": false
+          },
+          {
+            "text": "7d",
+            "value": "7d",
+            "selected": true
+          },
+          {
+            "text": "14d",
+            "value": "14d",
+            "selected": false
+          },
+          {
+            "text": "30d",
+            "value": "30d",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "type": "query",
+        "name": "cluster",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "label_values(gitlab_job_container_resource_usage_cpu_cores_max, cluster)",
+        "query": {
+          "qryType": 1,
+          "query": "label_values(gitlab_job_container_resource_usage_cpu_cores_max, cluster)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "sort": 1,
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "type": "query",
+        "name": "namespace",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\"}, namespace)",
+        "query": {
+          "qryType": 1,
+          "query": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\"}, namespace)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "sort": 1,
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "type": "query",
+        "name": "project",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\"}, label_gitlab_project)",
+        "query": {
+          "qryType": 1,
+          "query": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\"}, label_gitlab_project)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "sort": 1,
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "type": "query",
+        "name": "job_name",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\"}, label_gitlab_job_name)",
+        "query": {
+          "qryType": 1,
+          "query": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\"}, label_gitlab_job_name)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "sort": 1,
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "type": "query",
+        "name": "container",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\"}, container)",
+        "query": {
+          "qryType": 1,
+          "query": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\"}, container)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 1,
+        "sort": 1,
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "type": "custom",
+        "name": "min_cpu_req_max_ratio",
+        "label": "Min CPU Req/Max Ratio %",
+        "query": "0 (All) : 0, 50% : 0.5, 100% : 1, 150% : 1.5, 200% : 2",
+        "current": {
+          "text": "0 (All)",
+          "value": "0"
+        },
+        "options": [
+          {
+            "text": "0 (All)",
+            "value": "0",
+            "selected": true
+          },
+          {
+            "text": "50%",
+            "value": "0.5",
+            "selected": false
+          },
+          {
+            "text": "100%",
+            "value": "1",
+            "selected": false
+          },
+          {
+            "text": "150%",
+            "value": "1.5",
+            "selected": false
+          },
+          {
+            "text": "200%",
+            "value": "2",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "type": "custom",
+        "name": "max_cpu_req_max_ratio",
+        "label": "Max CPU Req/Max Ratio %",
+        "query": "50% : 0.5, 100% : 1, 150% : 1.5, 200% : 2, 500% : 5, Max (All) : 999999",
+        "current": {
+          "text": "Max (All)",
+          "value": "999999"
+        },
+        "options": [
+          {
+            "text": "50%",
+            "value": "0.5",
+            "selected": false
+          },
+          {
+            "text": "100%",
+            "value": "1",
+            "selected": false
+          },
+          {
+            "text": "150%",
+            "value": "1.5",
+            "selected": false
+          },
+          {
+            "text": "200%",
+            "value": "2",
+            "selected": false
+          },
+          {
+            "text": "500%",
+            "value": "5",
+            "selected": false
+          },
+          {
+            "text": "Max (All)",
+            "value": "999999",
+            "selected": true
+          }
+        ]
+      },
+      {
+        "type": "custom",
+        "name": "min_cpu_req_avg_ratio",
+        "label": "Min CPU Req/Avg Ratio %",
+        "query": "0 (All) : 0, 50% : 0.5, 100% : 1, 150% : 1.5, 200% : 2",
+        "current": {
+          "text": "0 (All)",
+          "value": "0"
+        },
+        "options": [
+          {
+            "text": "0 (All)",
+            "value": "0",
+            "selected": true
+          },
+          {
+            "text": "50%",
+            "value": "0.5",
+            "selected": false
+          },
+          {
+            "text": "100%",
+            "value": "1",
+            "selected": false
+          },
+          {
+            "text": "150%",
+            "value": "1.5",
+            "selected": false
+          },
+          {
+            "text": "200%",
+            "value": "2",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "type": "custom",
+        "name": "max_cpu_req_avg_ratio",
+        "label": "Max CPU Req/Avg Ratio %",
+        "query": "50% : 0.5, 100% : 1, 150% : 1.5, 200% : 2, 500% : 5, Max (All) : 999999",
+        "current": {
+          "text": "Max (All)",
+          "value": "999999"
+        },
+        "options": [
+          {
+            "text": "50%",
+            "value": "0.5",
+            "selected": false
+          },
+          {
+            "text": "100%",
+            "value": "1",
+            "selected": false
+          },
+          {
+            "text": "150%",
+            "value": "1.5",
+            "selected": false
+          },
+          {
+            "text": "200%",
+            "value": "2",
+            "selected": false
+          },
+          {
+            "text": "500%",
+            "value": "5",
+            "selected": false
+          },
+          {
+            "text": "Max (All)",
+            "value": "999999",
+            "selected": true
+          }
+        ]
+      },
+      {
+        "type": "custom",
+        "name": "min_mem_req_max_ratio",
+        "label": "Min Mem Req/Max Ratio %",
+        "query": "0 (All) : 0, 50% : 0.5, 100% : 1, 150% : 1.5, 200% : 2",
+        "current": {
+          "text": "100%",
+          "value": "1"
+        },
+        "options": [
+          {
+            "text": "0 (All)",
+            "value": "0",
+            "selected": false
+          },
+          {
+            "text": "50%",
+            "value": "0.5",
+            "selected": false
+          },
+          {
+            "text": "100%",
+            "value": "1",
+            "selected": true
+          },
+          {
+            "text": "150%",
+            "value": "1.5",
+            "selected": false
+          },
+          {
+            "text": "200%",
+            "value": "2",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "type": "custom",
+        "name": "max_mem_req_max_ratio",
+        "label": "Max Mem Req/Max Ratio %",
+        "query": "50% : 0.5, 100% : 1, 150% : 1.5, 200% : 2, 500% : 5, Max (All) : 999999",
+        "current": {
+          "text": "200%",
+          "value": "2"
+        },
+        "options": [
+          {
+            "text": "50%",
+            "value": "0.5",
+            "selected": false
+          },
+          {
+            "text": "100%",
+            "value": "1",
+            "selected": false
+          },
+          {
+            "text": "150%",
+            "value": "1.5",
+            "selected": false
+          },
+          {
+            "text": "200%",
+            "value": "2",
+            "selected": true
+          },
+          {
+            "text": "500%",
+            "value": "5",
+            "selected": false
+          },
+          {
+            "text": "Max (All)",
+            "value": "999999",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "type": "custom",
+        "name": "min_memory_investigation_bytes",
+        "label": "Minimum Memory requests",
+        "query": "0 (All) : 0, 256MiB : 268435456, 512MiB : 536870912, 1GiB : 1073741824, 2GiB : 2147483648, 4GiB : 4294967296, 8GiB : 8589934592, 12GiB : 12884901888, 16GiB : 17179869184",
+        "current": {
+          "text": "4GiB",
+          "value": "4294967296"
+        },
+        "options": [
+          {
+            "text": "0 (All)",
+            "value": "0",
+            "selected": false
+          },
+          {
+            "text": "256MiB",
+            "value": "268435456",
+            "selected": false
+          },
+          {
+            "text": "512MiB",
+            "value": "536870912",
+            "selected": false
+          },
+          {
+            "text": "1GiB",
+            "value": "1073741824",
+            "selected": false
+          },
+          {
+            "text": "2GiB",
+            "value": "2147483648",
+            "selected": false
+          },
+          {
+            "text": "4GiB",
+            "value": "4294967296",
+            "selected": true
+          },
+          {
+            "text": "8GiB",
+            "value": "8589934592",
+            "selected": false
+          },
+          {
+            "text": "12GiB",
+            "value": "12884901888",
+            "selected": false
+          },
+          {
+            "text": "16GiB",
+            "value": "17179869184",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "type": "custom",
+        "name": "min_cpu_requests",
+        "label": "Minimum CPU requests",
+        "query": "0 (All) : 0, 0.01, 0.05, 0.1, 0.25, 0.5, 1",
+        "current": {
+          "text": "0 (All)",
+          "value": "0"
+        },
+        "options": [
+          {
+            "text": "0 (All)",
+            "value": "0",
+            "selected": true
+          },
+          {
+            "text": "0.01",
+            "value": "0.01",
+            "selected": false
+          },
+          {
+            "text": "0.05",
+            "value": "0.05",
+            "selected": false
+          },
+          {
+            "text": "0.1",
+            "value": "0.1",
+            "selected": false
+          },
+          {
+            "text": "0.25",
+            "value": "0.25",
+            "selected": false
+          },
+          {
+            "text": "0.5",
+            "value": "0.5",
+            "selected": false
+          },
+          {
+            "text": "1",
+            "value": "1",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "type": "adhoc",
+        "name": "Filters",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "baseFilters": [],
+        "filters": []
+      }
+    ]
+  },
   "links": [],
   "panels": [
     {
+      "type": "row",
+      "title": "$cluster",
+      "id": 6,
       "collapsed": false,
+      "repeat": "cluster",
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
         "y": 0
       },
-      "id": 6,
-      "panels": [],
-      "repeat": "cluster",
-      "title": "$cluster",
-      "type": "row"
+      "panels": []
     },
     {
+      "type": "table",
+      "title": "Historical CPU & Memory Baseline ($long_period) - GitLab Runners",
       "datasource": {
         "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
+        "uid": "${datasource}"
       },
+      "description": "Requests and limits against the usage recorded over $long_period. Ratio = request / usage: blue under 100 %, then yellow, orange from 150 % and red from 200 % of the usage (over-provisioned). A limit at the max usage (purple) means throttling or OOM risk.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "avg(avg_over_time(gitlab_job_container_resource_usage_cpu_cores_avg{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max(max_over_time(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "REQ_CPU"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_limits{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "avg(avg_over_time(gitlab_job_container_resource_usage_memory_bytes_avg{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max(max_over_time(gitlab_job_container_resource_usage_memory_bytes_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_requests{resource=\"memory\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "REQ_MEM"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_limits{resource=\"memory\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "F"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n    last_over_time(gitlab_job_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n  )\n  /\n  (max(max_over_time(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container) > 0)\n)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "G"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n    last_over_time(gitlab_job_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n  )\n  /\n  (avg(avg_over_time(gitlab_job_container_resource_usage_cpu_cores_avg{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container) > 0)\n)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "I"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n    last_over_time(gitlab_job_container_resource_requests{resource=\"memory\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n  )\n  /\n  (max(max_over_time(gitlab_job_container_resource_usage_memory_bytes_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container) > 0)\n)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "H"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "namespace": 0,
+              "label_gitlab_project": 1,
+              "label_gitlab_job_name": 2,
+              "container": 3,
+              "Value #A": 4,
+              "Value #B": 5,
+              "Value #REQ_CPU": 6,
+              "Value #E": 7,
+              "Value #C": 8,
+              "Value #D": 9,
+              "Value #REQ_MEM": 10,
+              "Value #F": 11,
+              "Value #G": 12,
+              "Value #I": 13,
+              "Value #H": 14
+            },
+            "renameByName": {
+              "namespace": "Namespace",
+              "label_gitlab_project": "GitLab Project",
+              "label_gitlab_job_name": "Job Name",
+              "container": "Container",
+              "Value #A": "CPU Avg (Cores)",
+              "Value #B": "CPU Max (Cores)",
+              "Value #REQ_CPU": "CPU Request",
+              "Value #E": "CPU Limit (Cores)",
+              "Value #C": "Memory Avg",
+              "Value #D": "Memory Max",
+              "Value #REQ_MEM": "Memory Request",
+              "Value #F": "Memory Limit",
+              "Value #G": "CPU Req/Max Ratio",
+              "Value #I": "CPU Req/Avg Ratio",
+              "Value #H": "Mem Req/Max Ratio"
+            }
+          }
+        },
+        {
+          "id": "filterByValue",
+          "options": {
+            "filters": [
+              {
+                "config": {
+                  "id": "lower",
+                  "options": {
+                    "value": "$min_cpu_requests"
+                  }
+                },
+                "fieldName": "CPU Request"
+              },
+              {
+                "config": {
+                  "id": "lower",
+                  "options": {
+                    "value": "$min_memory_investigation_bytes"
+                  }
+                },
+                "fieldName": "Memory Request"
+              },
+              {
+                "config": {
+                  "id": "lower",
+                  "options": {
+                    "value": "$min_cpu_req_max_ratio"
+                  }
+                },
+                "fieldName": "CPU Req/Max Ratio"
+              },
+              {
+                "config": {
+                  "id": "greater",
+                  "options": {
+                    "value": "$max_cpu_req_max_ratio"
+                  }
+                },
+                "fieldName": "CPU Req/Max Ratio"
+              },
+              {
+                "config": {
+                  "id": "lower",
+                  "options": {
+                    "value": "$min_cpu_req_avg_ratio"
+                  }
+                },
+                "fieldName": "CPU Req/Avg Ratio"
+              },
+              {
+                "config": {
+                  "id": "greater",
+                  "options": {
+                    "value": "$max_cpu_req_avg_ratio"
+                  }
+                },
+                "fieldName": "CPU Req/Avg Ratio"
+              },
+              {
+                "config": {
+                  "id": "lower",
+                  "options": {
+                    "value": "$min_mem_req_max_ratio"
+                  }
+                },
+                "fieldName": "Mem Req/Max Ratio"
+              },
+              {
+                "config": {
+                  "id": "greater",
+                  "options": {
+                    "value": "$max_mem_req_max_ratio"
+                  }
+                },
+                "fieldName": "Mem Req/Max Ratio"
+              }
+            ],
+            "match": "any",
+            "type": "exclude"
+          }
+        }
+      ],
       "fieldConfig": {
         "defaults": {
           "custom": {
@@ -90,22 +842,15 @@
               "mode": "gradient",
               "type": "color-background"
             },
-            "footer": {
-              "reducers": []
-            },
-            "inspect": false
+            "inspect": false,
+            "filterable": true
           },
-          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
                 "color": "green",
-                "value": 0
-              },
-              {
-                "color": "red",
-                "value": 80
+                "value": null
               }
             ]
           }
@@ -124,13 +869,8 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "purple",
-                  "mode": "fixed"
+                  "mode": "palette-classic"
                 }
-              },
-              {
-                "id": "custom.width",
-                "value": 145
               }
             ]
           },
@@ -147,36 +887,8 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "purple",
-                  "mode": "fixed"
+                  "mode": "palette-classic"
                 }
-              },
-              {
-                "id": "custom.width",
-                "value": 130
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "CPU Limit (Cores)"
-            },
-            "properties": [
-              {
-                "id": "decimals",
-                "value": 3
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "dark-purple",
-                  "mode": "fixed"
-                }
-              },
-              {
-                "id": "custom.width",
-                "value": 134
               }
             ]
           },
@@ -193,13 +905,28 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "dark-purple",
-                  "mode": "fixed"
+                  "mode": "fixed",
+                  "fixedColor": "super-light-yellow"
                 }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU Limit (Cores)"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 3
               },
               {
-                "id": "custom.width",
-                "value": 124
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-purple"
+                }
               }
             ]
           },
@@ -216,13 +943,8 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "super-light-yellow",
-                  "mode": "fixed"
+                  "mode": "palette-classic"
                 }
-              },
-              {
-                "id": "custom.width",
-                "value": 99
               }
             ]
           },
@@ -239,36 +961,8 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "super-light-yellow",
-                  "mode": "fixed"
+                  "mode": "palette-classic"
                 }
-              },
-              {
-                "id": "custom.width",
-                "value": 102
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Memory Limit"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "bytes"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "fixedColor": "light-yellow",
-                  "mode": "fixed"
-                }
-              },
-              {
-                "id": "custom.width",
-                "value": 106
               }
             ]
           },
@@ -285,13 +979,28 @@
               {
                 "id": "color",
                 "value": {
-                  "fixedColor": "light-yellow",
-                  "mode": "fixed"
+                  "mode": "fixed",
+                  "fixedColor": "super-light-yellow"
                 }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Memory Limit"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
               },
               {
-                "id": "custom.width",
-                "value": 129
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "dark-purple"
+                }
               }
             ]
           },
@@ -322,12 +1031,8 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "transparent",
-                      "value": 0
-                    },
-                    {
                       "color": "super-light-blue",
-                      "value": 0
+                      "value": null
                     },
                     {
                       "color": "#6ED0E0",
@@ -349,100 +1054,9 @@
                 }
               }
             ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "GitLab Project"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 414
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Container"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 79
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Job Name"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 560
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "CPU Req/Avg Ratio"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 145
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "CPU Req/Max Ratio"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 145
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Namespace"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 101
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Mem Req/Max Ratio"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 148
-              }
-            ]
           }
         ]
       },
-      "gridPos": {
-        "h": 34,
-        "w": 24,
-        "x": 0,
-        "y": 1
-      },
-      "id": 3,
       "options": {
         "cellHeight": "sm",
         "enablePagination": true,
@@ -454,481 +1068,104 @@
           }
         ]
       },
-      "pluginVersion": "12.3.1",
-      "targets": [
-        {
-          "editorMode": "code",
-          "expr": "avg(avg_over_time(gitlab_job_container_resource_usage_cpu_cores_avg{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)",
-          "format": "table",
-          "instant": true,
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          }
-        },
-        {
-          "editorMode": "code",
-          "expr": "max(max_over_time(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)",
-          "format": "table",
-          "instant": true,
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          }
-        },
-        {
-          "editorMode": "code",
-          "expr": "max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n)",
-          "format": "table",
-          "instant": true,
-          "refId": "REQ_CPU",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          }
-        },
-        {
-          "editorMode": "code",
-          "expr": "max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_limits{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n)",
-          "format": "table",
-          "instant": true,
-          "refId": "E",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          }
-        },
-        {
-          "editorMode": "code",
-          "expr": "avg(avg_over_time(gitlab_job_container_resource_usage_memory_bytes_avg{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)",
-          "format": "table",
-          "instant": true,
-          "refId": "C",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          }
-        },
-        {
-          "editorMode": "code",
-          "expr": "max(max_over_time(gitlab_job_container_resource_usage_memory_bytes_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)",
-          "format": "table",
-          "instant": true,
-          "refId": "D",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          }
-        },
-        {
-          "editorMode": "code",
-          "expr": "max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_requests{resource=\"memory\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n)",
-          "format": "table",
-          "instant": true,
-          "refId": "REQ_MEM",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          }
-        },
-        {
-          "editorMode": "code",
-          "expr": "max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_limits{resource=\"memory\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n)",
-          "format": "table",
-          "instant": true,
-          "refId": "F",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          }
-        },
-        {
-          "editorMode": "code",
-          "expr": "(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n    last_over_time(gitlab_job_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n  )\n  /\n  (max(max_over_time(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container) > 0)\n)",
-          "format": "table",
-          "instant": true,
-          "refId": "G",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          }
-        },
-        {
-          "editorMode": "code",
-          "expr": "(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n    last_over_time(gitlab_job_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n  )\n  /\n  (avg(avg_over_time(gitlab_job_container_resource_usage_cpu_cores_avg{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container) > 0)\n)",
-          "format": "table",
-          "instant": true,
-          "refId": "I",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          }
-        },
-        {
-          "editorMode": "code",
-          "expr": "(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n    last_over_time(gitlab_job_container_resource_requests{resource=\"memory\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n  )\n  /\n  (max(max_over_time(gitlab_job_container_resource_usage_memory_bytes_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container) > 0)\n)",
-          "format": "table",
-          "instant": true,
-          "refId": "H",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          }
-        }
-      ],
-      "title": "Historical CPU & Memory Baseline ($long_period) - GitLab Runners",
-      "transformations": [
-        {
-          "id": "merge",
-          "options": {}
-        },
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "Time": true,
-              "Time 1": true,
-              "Time 10": true,
-              "Time 2": true,
-              "Time 3": true,
-              "Time 4": true,
-              "Time 5": true,
-              "Time 6": true,
-              "Time 7": true,
-              "Time 8": true,
-              "Time 9": true,
-              "__name__": true,
-              "cluster": true,
-              "container": false,
-              "label_gitlab_job_name": false,
-              "label_gitlab_project": false,
-              "namespace": false,
-              "resource": true,
-              "thanos_ruler_replica": true
-            },
-            "includeByName": {},
-            "indexByName": {},
-            "orderByMode": "auto",
-            "renameByName": {
-              "Value #A": "CPU Avg (Cores)",
-              "Value #B": "CPU Max (Cores)",
-              "Value #C": "Memory Avg",
-              "Value #D": "Memory Max",
-              "Value #E": "CPU Limit (Cores)",
-              "Value #F": "Memory Limit",
-              "Value #G": "CPU Req/Max Ratio",
-              "Value #H": "Mem Req/Max Ratio",
-              "Value #I": "CPU Req/Avg Ratio",
-              "Value #REQ_CPU": "CPU Request",
-              "Value #REQ_MEM": "Memory Request",
-              "container": "Container",
-              "label_gitlab_job_name": "Job Name",
-              "label_gitlab_project": "GitLab Project",
-              "namespace": "Namespace"
-            }
-          }
-        },
-        {
-          "id": "filterByValue",
-          "options": {
-            "filters": [
-              {
-                "config": {
-                  "id": "lower",
-                  "options": {
-                    "value": "${min_cpu_requests}"
-                  }
-                },
-                "fieldName": "CPU Request"
-              },
-              {
-                "config": {
-                  "id": "lower",
-                  "options": {
-                    "value": "${min_memory_investigation_bytes}"
-                  }
-                },
-                "fieldName": "Memory Request"
-              },
-              {
-                "config": {
-                  "id": "lower",
-                  "options": {
-                    "value": "${min_cpu_req_max_ratio}"
-                  }
-                },
-                "fieldName": "CPU Req/Max Ratio"
-              },
-              {
-                "config": {
-                  "id": "lower",
-                  "options": {
-                    "value": "${min_cpu_req_avg_ratio}"
-                  }
-                },
-                "fieldName": "CPU Req/Avg Ratio"
-              },
-              {
-                "config": {
-                  "id": "lower",
-                  "options": {
-                    "value": "${min_mem_req_max_ratio}"
-                  }
-                },
-                "fieldName": "Mem Req/Max Ratio"
-              },
-              {
-                "config": {
-                  "id": "greater",
-                  "options": {
-                    "value": "${max_cpu_req_max_ratio}"
-                  }
-                },
-                "fieldName": "CPU Req/Max Ratio"
-              },
-              {
-                "config": {
-                  "id": "greater",
-                  "options": {
-                    "value": "${max_cpu_req_avg_ratio}"
-                  }
-                },
-                "fieldName": "CPU Req/Avg Ratio"
-              },
-              {
-                "config": {
-                  "id": "greater",
-                  "options": {
-                    "value": "${max_mem_req_max_ratio}"
-                  }
-                },
-                "fieldName": "Mem Req/Max Ratio"
-              }
-            ],
-            "match": "any",
-            "type": "exclude"
-          }
-        }
-      ],
-      "type": "table"
+      "id": 1,
+      "gridPos": {
+        "h": 34,
+        "w": 24,
+        "x": 0,
+        "y": 1
+      }
     },
     {
+      "type": "row",
+      "title": "Usage Graphs for $cluster",
+      "id": 7,
       "collapsed": true,
+      "repeat": "cluster",
       "gridPos": {
         "h": 1,
         "w": 24,
         "x": 0,
         "y": 35
       },
-      "id": 7,
       "panels": [
         {
+          "type": "timeseries",
+          "title": "CPU Cores Usage",
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "mode": "palette-classic"
-              },
-              "custom": {
-                "axisBorderShow": false,
-                "axisCenteredZero": false,
-                "axisColorMode": "text",
-                "axisLabel": "",
-                "axisPlacement": "auto",
-                "barAlignment": 0,
-                "barWidthFactor": 0.6,
-                "drawStyle": "line",
-                "fillOpacity": 10,
-                "gradientMode": "none",
-                "hideFrom": {
-                  "legend": false,
-                  "tooltip": false,
-                  "viz": false
-                },
-                "insertNulls": false,
-                "lineInterpolation": "smooth",
-                "lineWidth": 2,
-                "pointSize": 5,
-                "scaleDistribution": {
-                  "type": "linear"
-                },
-                "showPoints": "auto",
-                "showValues": false,
-                "spanNulls": false,
-                "stacking": {
-                  "group": "A",
-                  "mode": "none"
-                },
-                "thresholdsStyle": {
-                  "mode": "off"
-                }
-              },
-              "mappings": [],
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": 0
-                  },
-                  {
-                    "color": "red",
-                    "value": 80
-                  }
-                ]
-              },
-              "unit": "none"
-            },
-            "overrides": []
-          },
-          "gridPos": {
-            "h": 11,
-            "w": 24,
-            "x": 0,
-            "y": 700
-          },
-          "id": 1,
-          "options": {
-            "legend": {
-              "calcs": [],
-              "displayMode": "table",
-              "placement": "right",
-              "showLegend": true,
-              "width": 300
-            },
-            "tooltip": {
-              "hideZeros": false,
-              "mode": "single",
-              "sort": "none"
-            }
-          },
-          "pluginVersion": "12.3.1",
           "targets": [
             {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
               "editorMode": "code",
               "expr": "min by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_cpu_cores_min{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
-              "hide": true,
               "legendFormat": "Min - {{container}}",
               "range": true,
               "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              }
+              "hide": true
             },
             {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
               "editorMode": "code",
               "expr": "avg by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_cpu_cores_avg{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
-              "hide": true,
               "legendFormat": "Avg - {{container}}",
               "range": true,
               "refId": "B",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              }
+              "hide": true
             },
             {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
               "editorMode": "code",
               "expr": "max by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
-              "hide": true,
               "legendFormat": "Max - {{container}}",
               "range": true,
               "refId": "C",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              }
+              "hide": true
             },
             {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
               "editorMode": "code",
               "expr": "sum by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_cpu_cores_sum{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
               "legendFormat": "Sum - {{container}}",
               "range": true,
-              "refId": "D",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              }
+              "refId": "D"
             }
           ],
-          "title": "CPU Cores Usage",
-          "type": "timeseries"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
           "fieldConfig": {
             "defaults": {
               "color": {
                 "mode": "palette-classic"
               },
+              "unit": "none",
               "custom": {
-                "axisBorderShow": false,
-                "axisCenteredZero": false,
-                "axisColorMode": "text",
-                "axisLabel": "",
-                "axisPlacement": "auto",
-                "barAlignment": 0,
-                "barWidthFactor": 0.6,
                 "drawStyle": "line",
                 "fillOpacity": 10,
-                "gradientMode": "none",
-                "hideFrom": {
-                  "legend": false,
-                  "tooltip": false,
-                  "viz": false
-                },
-                "insertNulls": false,
-                "lineInterpolation": "smooth",
                 "lineWidth": 2,
-                "pointSize": 5,
-                "scaleDistribution": {
-                  "type": "linear"
-                },
+                "lineInterpolation": "smooth",
                 "showPoints": "auto",
-                "showValues": false,
                 "spanNulls": false,
                 "stacking": {
                   "group": "A",
                   "mode": "none"
-                },
-                "thresholdsStyle": {
-                  "mode": "off"
                 }
-              },
-              "mappings": [],
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": 0
-                  },
-                  {
-                    "color": "red",
-                    "value": 80
-                  }
-                ]
-              },
-              "unit": "bytes"
+              }
             },
             "overrides": []
           },
-          "gridPos": {
-            "h": 10,
-            "w": 24,
-            "x": 0,
-            "y": 711
-          },
-          "id": 2,
           "options": {
             "legend": {
               "calcs": [],
@@ -938,158 +1175,194 @@
               "width": 300
             },
             "tooltip": {
-              "hideZeros": false,
               "mode": "single",
               "sort": "none"
             }
           },
-          "pluginVersion": "12.3.1",
+          "id": 2,
+          "gridPos": {
+            "h": 11,
+            "w": 24,
+            "x": 0,
+            "y": 36
+          }
+        },
+        {
+          "type": "timeseries",
+          "title": "Memory Bytes Usage",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
           "targets": [
             {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
               "editorMode": "code",
               "expr": "min by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_memory_bytes_min{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
-              "hide": true,
               "legendFormat": "Min - {{container}}",
               "range": true,
               "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              }
+              "hide": true
             },
             {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
               "editorMode": "code",
               "expr": "avg by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_memory_bytes_avg{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
-              "hide": true,
               "legendFormat": "Avg - {{container}}",
               "range": true,
               "refId": "B",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              }
+              "hide": true
             },
             {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
               "editorMode": "code",
               "expr": "max by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_memory_bytes_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
-              "hide": true,
               "legendFormat": "Max - {{container}}",
               "range": true,
               "refId": "C",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              }
+              "hide": true
             },
             {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
               "editorMode": "code",
               "expr": "sum by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_memory_bytes_sum{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
               "legendFormat": "Sum - {{container}}",
               "range": true,
-              "refId": "D",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              }
+              "refId": "D"
             }
           ],
-          "title": "Memory Bytes Usage",
-          "type": "timeseries"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
           "fieldConfig": {
             "defaults": {
               "color": {
                 "mode": "palette-classic"
               },
+              "unit": "bytes",
               "custom": {
-                "axisBorderShow": false,
-                "axisCenteredZero": false,
-                "axisColorMode": "text",
-                "axisLabel": "",
-                "axisPlacement": "auto",
-                "barAlignment": 0,
-                "barWidthFactor": 0.6,
                 "drawStyle": "line",
-                "fillOpacity": 0,
-                "gradientMode": "none",
-                "hideFrom": {
-                  "legend": false,
-                  "tooltip": false,
-                  "viz": false
-                },
-                "insertNulls": false,
-                "lineInterpolation": "linear",
-                "lineStyle": {
-                  "fill": "dash"
-                },
+                "fillOpacity": 10,
                 "lineWidth": 2,
-                "pointSize": 5,
-                "scaleDistribution": {
-                  "type": "linear"
-                },
+                "lineInterpolation": "smooth",
                 "showPoints": "auto",
-                "showValues": false,
                 "spanNulls": false,
                 "stacking": {
                   "group": "A",
                   "mode": "none"
-                },
-                "thresholdsStyle": {
-                  "mode": "off"
                 }
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "calcs": [],
+              "displayMode": "table",
+              "placement": "right",
+              "showLegend": true,
+              "width": 300
+            },
+            "tooltip": {
+              "mode": "single",
+              "sort": "none"
+            }
+          },
+          "id": 3,
+          "gridPos": {
+            "h": 10,
+            "w": 24,
+            "x": 0,
+            "y": 47
+          }
+        },
+        {
+          "type": "timeseries",
+          "title": "CPU 1-Week Prediction vs Actual",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
               },
-              "mappings": [],
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": 0
-                  },
-                  {
-                    "color": "red",
-                    "value": 80
-                  }
-                ]
+              "editorMode": "code",
+              "expr": "max by (cluster, namespace, container) (gitlab_job_container_resource_usage_cpu_cores_sum{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
+              "legendFormat": "Actual CPU Sum - {{container}}",
+              "range": true,
+              "refId": "A"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
               },
-              "unit": "none"
+              "editorMode": "code",
+              "expr": "max by (cluster, namespace, container) (gitlab_job_container_resource_usage_cpu_cores_sum:avg_over_time_1w{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
+              "legendFormat": "1W Average Baseline - {{container}}",
+              "range": true,
+              "refId": "B"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "palette-classic"
+              },
+              "unit": "none",
+              "custom": {
+                "drawStyle": "line",
+                "fillOpacity": 0,
+                "lineWidth": 2,
+                "lineInterpolation": "smooth",
+                "showPoints": "auto",
+                "spanNulls": false,
+                "stacking": {
+                  "group": "A",
+                  "mode": "none"
+                }
+              }
             },
             "overrides": [
               {
                 "matcher": {
-                  "id": "byName",
-                  "options": "1W Average Baseline - .*"
+                  "id": "byRegexp",
+                  "options": "/1W Average Baseline.*/"
                 },
                 "properties": [
                   {
                     "id": "custom.lineStyle",
                     "value": {
-                      "fill": "dash"
+                      "fill": "dash",
+                      "dash": [
+                        10,
+                        10
+                      ]
                     }
                   },
                   {
                     "id": "color",
                     "value": {
-                      "fixedColor": "yellow",
-                      "mode": "fixed"
+                      "mode": "fixed",
+                      "fixedColor": "yellow"
                     }
                   }
                 ]
               }
             ]
           },
-          "gridPos": {
-            "h": 10,
-            "w": 24,
-            "x": 0,
-            "y": 721
-          },
-          "id": 4,
           "options": {
             "legend": {
               "calcs": [],
@@ -1099,56 +1372,47 @@
               "width": 300
             },
             "tooltip": {
-              "hideZeros": false,
               "mode": "single",
               "sort": "none"
             }
           },
-          "pluginVersion": "12.3.1",
-          "targets": [
-            {
-              "editorMode": "code",
-              "expr": "max by (cluster, namespace, container) (gitlab_job_container_resource_usage_cpu_cores_sum{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
-              "legendFormat": "Actual CPU Sum - {{container}}",
-              "range": true,
-              "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              }
-            },
-            {
-              "editorMode": "code",
-              "expr": "max by (cluster, namespace, container) (gitlab_job_container_resource_usage_cpu_cores_sum:avg_over_time_1w{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
-              "legendFormat": "1W Average Baseline - {{container}}",
-              "range": true,
-              "refId": "B",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              }
-            }
-          ],
-          "title": "CPU 1-Week Prediction vs Actual",
-          "type": "timeseries"
+          "id": 4,
+          "gridPos": {
+            "h": 10,
+            "w": 24,
+            "x": 0,
+            "y": 57
+          }
         },
         {
+          "type": "stat",
+          "title": "OOM Killed Events",
           "datasource": {
             "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
+            "uid": "${datasource}"
           },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "gitlab_job_container_resource_usage_memory_oom_killed{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"}",
+              "legendFormat": "{{cluster}} / {{container}}",
+              "refId": "A"
+            }
+          ],
           "fieldConfig": {
             "defaults": {
               "color": {
                 "mode": "thresholds"
               },
-              "mappings": [],
               "thresholds": {
                 "mode": "absolute",
                 "steps": [
                   {
                     "color": "green",
-                    "value": 0
+                    "value": null
                   },
                   {
                     "color": "red",
@@ -1159,19 +1423,11 @@
             },
             "overrides": []
           },
-          "gridPos": {
-            "h": 9,
-            "w": 24,
-            "x": 0,
-            "y": 731
-          },
-          "id": 5,
           "options": {
             "colorMode": "value",
             "graphMode": "area",
             "justifyMode": "auto",
             "orientation": "auto",
-            "percentChangeColorMode": "standard",
             "reduceOptions": {
               "calcs": [
                 "lastNotNull"
@@ -1179,542 +1435,18 @@
               "fields": "",
               "values": false
             },
-            "showPercentChange": false,
             "textMode": "auto",
             "wideLayout": true
           },
-          "pluginVersion": "12.3.1",
-          "targets": [
-            {
-              "expr": "gitlab_job_container_resource_usage_memory_oom_killed{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"}",
-              "legendFormat": "{{cluster}} / {{container}}",
-              "refId": "A",
-              "datasource": {
-                "type": "prometheus",
-                "uid": "${DS_PROMETHEUS}"
-              }
-            }
-          ],
-          "title": "OOM Killed Events",
-          "type": "stat"
+          "id": 5,
+          "gridPos": {
+            "h": 9,
+            "w": 24,
+            "x": 0,
+            "y": 67
+          }
         }
-      ],
-      "repeat": "cluster",
-      "title": "Usage Graphs for $cluster",
-      "type": "row"
+      ]
     }
-  ],
-  "preload": false,
-  "refresh": "30m",
-  "schemaVersion": 42,
-  "tags": [
-    "gitlab-runner",
-    "k8soptimizer"
-  ],
-  "templating": {
-    "list": [
-      {
-        "current": {},
-        "includeAll": false,
-        "name": "datasource",
-        "options": [],
-        "query": "prometheus",
-        "refresh": 1,
-        "type": "datasource"
-      },
-      {
-        "current": {
-          "text": "7d",
-          "value": "7d"
-        },
-        "name": "long_period",
-        "options": [
-          {
-            "selected": false,
-            "text": "1d",
-            "value": "1d"
-          },
-          {
-            "selected": false,
-            "text": "3d",
-            "value": "3d"
-          },
-          {
-            "selected": true,
-            "text": "7d",
-            "value": "7d"
-          },
-          {
-            "selected": false,
-            "text": "14d",
-            "value": "14d"
-          },
-          {
-            "selected": false,
-            "text": "30d",
-            "value": "30d"
-          }
-        ],
-        "query": "1d, 3d, 7d, 14d, 30d",
-        "type": "custom"
-      },
-      {
-        "allValue": ".*",
-        "allowCustomValue": false,
-        "current": {},
-        "datasource": {
-          "type": "prometheus",
-          "uid": "${DS_PROMETHEUS}"
-        },
-        "includeAll": true,
-        "multi": true,
-        "name": "cluster",
-        "options": [],
-        "query": "label_values(gitlab_job_container_resource_usage_cpu_cores_max, cluster)",
-        "refresh": 1,
-        "sort": 1,
-        "type": "query"
-      },
-      {
-        "allValue": ".*",
-        "allowCustomValue": false,
-        "current": {},
-        "datasource": {
-          "type": "prometheus",
-          "uid": "${DS_PROMETHEUS}"
-        },
-        "includeAll": true,
-        "multi": true,
-        "name": "namespace",
-        "options": [],
-        "query": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\"}, namespace)",
-        "refresh": 1,
-        "sort": 1,
-        "type": "query"
-      },
-      {
-        "allValue": ".*",
-        "allowCustomValue": false,
-        "current": {},
-        "datasource": {
-          "type": "prometheus",
-          "uid": "${DS_PROMETHEUS}"
-        },
-        "includeAll": true,
-        "multi": true,
-        "name": "project",
-        "options": [],
-        "query": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\"}, label_gitlab_project)",
-        "refresh": 1,
-        "sort": 1,
-        "type": "query"
-      },
-      {
-        "allValue": ".*",
-        "allowCustomValue": true,
-        "current": {},
-        "datasource": {
-          "type": "prometheus",
-          "uid": "${DS_PROMETHEUS}"
-        },
-        "includeAll": true,
-        "multi": true,
-        "name": "job_name",
-        "options": [],
-        "query": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\"}, label_gitlab_job_name)",
-        "refresh": 1,
-        "sort": 1,
-        "type": "query"
-      },
-      {
-        "allValue": ".*",
-        "allowCustomValue": false,
-        "current": {},
-        "datasource": {
-          "type": "prometheus",
-          "uid": "${DS_PROMETHEUS}"
-        },
-        "includeAll": true,
-        "multi": true,
-        "name": "container",
-        "options": [],
-        "query": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\"}, container)",
-        "refresh": 1,
-        "sort": 1,
-        "type": "query"
-      },
-      {
-        "current": {
-          "text": "0",
-          "value": "0"
-        },
-        "label": "Min CPU Req/Max Ratio %",
-        "name": "min_cpu_req_max_ratio",
-        "options": [
-          {
-            "selected": true,
-            "text": "0 (All)",
-            "value": "0"
-          },
-          {
-            "selected": false,
-            "text": "50%",
-            "value": "0.5"
-          },
-          {
-            "selected": false,
-            "text": "100%",
-            "value": "1"
-          },
-          {
-            "selected": false,
-            "text": "150%",
-            "value": "1.5"
-          },
-          {
-            "selected": false,
-            "text": "200%",
-            "value": "2"
-          }
-        ],
-        "query": "0 (All) : 0, 50% : 0.5, 100% : 1, 150% : 1.5, 200% : 2",
-        "type": "custom"
-      },
-      {
-        "current": {
-          "text": "999999",
-          "value": "999999"
-        },
-        "label": "Max CPU Req/Max Ratio %",
-        "name": "max_cpu_req_max_ratio",
-        "options": [
-          {
-            "selected": false,
-            "text": "50%",
-            "value": "0.5"
-          },
-          {
-            "selected": false,
-            "text": "100%",
-            "value": "1"
-          },
-          {
-            "selected": false,
-            "text": "150%",
-            "value": "1.5"
-          },
-          {
-            "selected": false,
-            "text": "200%",
-            "value": "2"
-          },
-          {
-            "selected": false,
-            "text": "500%",
-            "value": "5"
-          },
-          {
-            "selected": true,
-            "text": "Max (All)",
-            "value": "999999"
-          }
-        ],
-        "query": "50% : 0.5, 100% : 1, 150% : 1.5, 200% : 2, 500% : 5, Max (All) : 999999",
-        "type": "custom"
-      },
-      {
-        "current": {
-          "text": "0",
-          "value": "0"
-        },
-        "label": "Min CPU Req/Avg Ratio %",
-        "name": "min_cpu_req_avg_ratio",
-        "options": [
-          {
-            "selected": true,
-            "text": "0 (All)",
-            "value": "0"
-          },
-          {
-            "selected": false,
-            "text": "50%",
-            "value": "0.5"
-          },
-          {
-            "selected": false,
-            "text": "100%",
-            "value": "1"
-          },
-          {
-            "selected": false,
-            "text": "150%",
-            "value": "1.5"
-          },
-          {
-            "selected": false,
-            "text": "200%",
-            "value": "2"
-          }
-        ],
-        "query": "0 (All) : 0, 50% : 0.5, 100% : 1, 150% : 1.5, 200% : 2",
-        "type": "custom"
-      },
-      {
-        "current": {
-          "text": "999999",
-          "value": "999999"
-        },
-        "label": "Max CPU Req/Avg Ratio %",
-        "name": "max_cpu_req_avg_ratio",
-        "options": [
-          {
-            "selected": false,
-            "text": "50%",
-            "value": "0.5"
-          },
-          {
-            "selected": false,
-            "text": "100%",
-            "value": "1"
-          },
-          {
-            "selected": false,
-            "text": "150%",
-            "value": "1.5"
-          },
-          {
-            "selected": false,
-            "text": "200%",
-            "value": "2"
-          },
-          {
-            "selected": false,
-            "text": "500%",
-            "value": "5"
-          },
-          {
-            "selected": true,
-            "text": "Max (All)",
-            "value": "999999"
-          }
-        ],
-        "query": "50% : 0.5, 100% : 1, 150% : 1.5, 200% : 2, 500% : 5, Max (All) : 999999",
-        "type": "custom"
-      },
-      {
-        "current": {
-          "text": "1",
-          "value": "1"
-        },
-        "label": "Min Mem Req/Max Ratio %",
-        "name": "min_mem_req_max_ratio",
-        "options": [
-          {
-            "selected": false,
-            "text": "0 (All)",
-            "value": "0"
-          },
-          {
-            "selected": false,
-            "text": "50%",
-            "value": "0.5"
-          },
-          {
-            "selected": true,
-            "text": "100%",
-            "value": "1"
-          },
-          {
-            "selected": false,
-            "text": "150%",
-            "value": "1.5"
-          },
-          {
-            "selected": false,
-            "text": "200%",
-            "value": "2"
-          }
-        ],
-        "query": "0 (All) : 0, 50% : 0.5, 100% : 1, 150% : 1.5, 200% : 2",
-        "type": "custom"
-      },
-      {
-        "current": {
-          "text": "2",
-          "value": "2"
-        },
-        "label": "Max Mem Req/Max Ratio %",
-        "name": "max_mem_req_max_ratio",
-        "options": [
-          {
-            "selected": false,
-            "text": "50%",
-            "value": "0.5"
-          },
-          {
-            "selected": false,
-            "text": "100%",
-            "value": "1"
-          },
-          {
-            "selected": false,
-            "text": "150%",
-            "value": "1.5"
-          },
-          {
-            "selected": true,
-            "text": "200%",
-            "value": "2"
-          },
-          {
-            "selected": false,
-            "text": "500%",
-            "value": "5"
-          },
-          {
-            "selected": false,
-            "text": "Max (All)",
-            "value": "999999"
-          }
-        ],
-        "query": "50% : 0.5, 100% : 1, 150% : 1.5, 200% : 2, 500% : 5, Max (All) : 999999",
-        "type": "custom"
-      },
-      {
-        "current": {
-          "text": "4294967296",
-          "value": "4294967296"
-        },
-        "label": "Minimum Memory requests",
-        "name": "min_memory_investigation_bytes",
-        "options": [
-          {
-            "selected": false,
-            "text": "0 (All)",
-            "value": "0"
-          },
-          {
-            "selected": false,
-            "text": "256MiB",
-            "value": "268435456"
-          },
-          {
-            "selected": false,
-            "text": "512MiB",
-            "value": "536870912"
-          },
-          {
-            "selected": false,
-            "text": "1GiB",
-            "value": "1073741824"
-          },
-          {
-            "selected": false,
-            "text": "2GiB",
-            "value": "2147483648"
-          },
-          {
-            "selected": true,
-            "text": "4GiB",
-            "value": "4294967296"
-          },
-          {
-            "selected": false,
-            "text": "8GiB",
-            "value": "8589934592"
-          },
-          {
-            "selected": false,
-            "text": "12GiB",
-            "value": "12884901888"
-          },
-          {
-            "selected": false,
-            "text": "16GiB",
-            "value": "17179869184"
-          }
-        ],
-        "query": "0 (All) : 0, 256MiB : 268435456, 512MiB : 536870912, 1GiB : 1073741824, 2GiB : 2147483648, 4GiB : 4294967296,  8GiB : 8589934592, 12GiB : 12884901888, 16GiB : 17179869184",
-        "type": "custom"
-      },
-      {
-        "current": {
-          "text": "0",
-          "value": "0"
-        },
-        "label": "Minimum CPU requests",
-        "name": "min_cpu_requests",
-        "options": [
-          {
-            "selected": true,
-            "text": "0 (All)",
-            "value": "0"
-          },
-          {
-            "selected": false,
-            "text": "0.01",
-            "value": "0.01"
-          },
-          {
-            "selected": false,
-            "text": "0.10",
-            "value": "0.10"
-          },
-          {
-            "selected": false,
-            "text": "0.25",
-            "value": "0.25"
-          },
-          {
-            "selected": false,
-            "text": "0.50",
-            "value": "0.50"
-          },
-          {
-            "selected": false,
-            "text": "0.100",
-            "value": "0.100"
-          },
-          {
-            "selected": false,
-            "text": "0.250",
-            "value": "0.250"
-          },
-          {
-            "selected": false,
-            "text": "0.500",
-            "value": "0.500"
-          },
-          {
-            "selected": false,
-            "text": "1",
-            "value": "1"
-          }
-        ],
-        "query": "0 (All) : 0, 0.01 : 0.01, 0.10 : 0.10, 0.25 : 0.25, 0.50 : 0.50, 0.100 : 0.100, 0.250 : 0.250, 0.500 : 0.500, 1 : 1",
-        "type": "custom"
-      },
-      {
-        "baseFilters": [],
-        "datasource": {
-          "type": "prometheus",
-          "uid": "${DS_PROMETHEUS}"
-        },
-        "filters": [],
-        "name": "Filters",
-        "type": "adhoc"
-      }
-    ]
-  },
-  "time": {
-    "from": "now-1h",
-    "to": "now"
-  },
-  "timepicker": {},
-  "timezone": "browser",
-  "title": "k8soptimizer GitLab Runner Dashboard",
-  "uid": "bdgfnps-gitlab",
-  "version": 24,
-  "weekStart": "",
-  "id": null
+  ]
 }
