@@ -6,7 +6,7 @@
 
 Standard library only:
 
-    python3 dashboards/gen_k8soptimizer.py [--uid-workload bdgfnps] [--uid-gitlab bdgfnps-gitlab] [-o DIR]
+    python3 dashboards/gen_k8soptimizer.py [--uid-workload bdgfnps] [--uid-gitlab bdgfnps-gitlab] [--tag TAG] [-o DIR]
 
 Panels query the `$datasource` variable through the string "${datasource}": the only "${" of the output, so the
 JSON can also be fed to a Terraform templatefile() that pins `datasource` to a datasource uid. Every other Grafana
@@ -19,6 +19,7 @@ import os
 ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
 ap.add_argument("--uid-workload", default="bdgfnps", help="uid of the workload dashboard")
 ap.add_argument("--uid-gitlab", default="bdgfnps-gitlab", help="uid of the GitLab job dashboard")
+ap.add_argument("--tag", action="append", default=[], help="extra dashboard tag (repeatable)")
 ap.add_argument("-o", "--output-dir", default=os.path.dirname(os.path.abspath(__file__)))
 args = ap.parse_args()
 
@@ -310,7 +311,7 @@ def dashboard(k):
          "repeat": "cluster", "gridPos": {"h": 1, "w": 24, "x": 0, "y": y}, "panels": nested},
     ]
     return {
-        "uid": k["uid"], "title": k["title"], "tags": k["tags"],
+        "uid": k["uid"], "title": k["title"], "tags": k["tags"] + args.tag,
         "editable": True, "graphTooltip": 0, "schemaVersion": 42, "timezone": "browser",
         "refresh": "1m", "time": {"from": "now-6h", "to": "now"},
         "annotations": {"list": [{"builtIn": 1, "datasource": {"type": "grafana", "uid": "-- Grafana --"},
