@@ -37,7 +37,18 @@ spec:
 
     # --- Standard Stability & Specs ---
     - record: kube_workload_container_resource_usage_memory_oom_killed
-      expr: sum(kube_pod_container_status_terminated_reason{job="kube-state-metrics", reason="OOMKilled", namespace!="gitlab-runner"} * on(cluster, namespace, pod) group_left(workload, workload_type) max(namespace_workload_pod:kube_pod_owner:relabel{}) by (cluster, namespace, pod, workload, workload_type)) by (cluster, namespace, workload, workload_type, container)
+      expr: |
+        sum by (cluster, namespace, workload, workload_type, container) (
+          (
+            (increase(kube_pod_container_status_restarts_total{namespace!="gitlab-runner"}[10m]) > 0)
+            * on(cluster, namespace, pod, container) group_left(reason)
+            max by (cluster, namespace, pod, container, reason) (
+              kube_pod_container_status_last_terminated_reason{reason="OOMKilled"}
+            )
+          )
+          * on(cluster, namespace, pod) group_left(workload, workload_type)
+          max(namespace_workload_pod:kube_pod_owner:relabel{}) by (cluster, namespace, pod, workload, workload_type)
+        )
 
     - record: kube_workload_container_resource_requests
       expr: |
@@ -116,8 +127,15 @@ spec:
     - record: gitlab_job_container_resource_usage_memory_oom_killed
       expr: |
         sum by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (
-          kube_pod_container_status_terminated_reason{job="kube-state-metrics", reason="OOMKilled", namespace="gitlab-runner"}
-          * on(cluster, namespace, pod) group_left(label_gitlab_project, label_gitlab_job_name) kube_pod_labels{label_gitlab_job_name!="", job="kube-state-metrics"}
+          (
+            (increase(kube_pod_container_status_restarts_total{namespace="gitlab-runner"}[10m]) > 0)
+            * on(cluster, namespace, pod, container) group_left(reason)
+            max by (cluster, namespace, pod, container, reason) (
+              kube_pod_container_status_last_terminated_reason{reason="OOMKilled"}
+            )
+          )
+          * on(cluster, namespace, pod) group_left(label_gitlab_project, label_gitlab_job_name)
+          kube_pod_labels{label_gitlab_job_name!="", job="kube-state-metrics"}
         )
     - record: gitlab_job_container_resource_requests
       expr: |
