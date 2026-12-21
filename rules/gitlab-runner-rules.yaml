@@ -1,0 +1,105 @@
+---
+# GitLab Runner pipeline recording rules: why CI jobs wait, and who reserves the CPU.
+# Feeds dashboards/gitlab-runner-pipeline-dashboard.json.
+#
+# CI job pods (Kubernetes executor, pods runner-*) live a few minutes each, thousands a
+# day: a table over days that joins every pod to its labels takes 30 s to a minute. These
+# rules do that join once a minute, so a panel reads a few series per project and job name.
+#
+# One sample per minute: sum_over_time(gitlab_runner_job_pod:count{phase="Pending"}[R])
+# is minutes spent Pending, and sum_over_time(...:cpu_requests:sum{phase="Running"}[R]) / 60
+# is CPU-hours reserved.
+#
+# Requirements:
+# - job pods in the gitlab-runner namespace (change namespace="gitlab-runner" otherwise);
+# - the runner sets the pod labels gitlab/project and gitlab/job-name (runners.kubernetes.pod_labels),
+#   and kube-state-metrics exports them (--metric-labels-allowlist=pods=[gitlab/project,gitlab/job-name]),
+#   which gives label_gitlab_project / label_gitlab_job_name;
+# - a cluster label on every series (Thanos / multi-cluster).
+# Every selector keeps job="kube-state-metrics" and goes through max by (), so a pod is never
+# counted twice when another exporter re-exports the kube_* metrics (OpenCost does).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: gitlab-runner
+  labels:
+    # Must match your Prometheus ruleSelector (see the README).
+    release: kube-prometheus-stack
+    app: prometheus-operator
+spec:
+  groups:
+    - name: "gitlab-runner.rules"
+      interval: 1m
+      rules:
+        # Job pods Pending / Running, per project and job name.
+        - record: gitlab_runner_job_pod:count
+          expr: |
+            count by (cluster, phase, label_gitlab_project, label_gitlab_job_name) (
+              topk by (cluster, pod) (1, max by (cluster, pod, phase) (kube_pod_status_phase{job="kube-state-metrics", namespace="gitlab-runner", pod=~"runner-.*", phase=~"Pending|Running"}) == 1)
+              * on (cluster, pod) group_left (label_gitlab_project, label_gitlab_job_name)
+              max by (cluster, pod, label_gitlab_project, label_gitlab_job_name) (kube_pod_labels{job="kube-state-metrics", namespace="gitlab-runner", pod=~"runner-.*"})
+            )
+
+        # CPU requested by those pods (build + helper + services containers).
+        - record: gitlab_runner_job_pod:cpu_requests:sum
+          expr: |
+            sum by (cluster, phase, label_gitlab_project, label_gitlab_job_name) (
+              sum by (cluster, pod) (max by (cluster, pod, container) (kube_pod_container_resource_requests{job="kube-state-metrics", namespace="gitlab-runner", pod=~"runner-.*", resource="cpu"}))
+              * on (cluster, pod) group_left (phase)
+              topk by (cluster, pod) (1, max by (cluster, pod, phase) (kube_pod_status_phase{job="kube-state-metrics", namespace="gitlab-runner", pod=~"runner-.*", phase=~"Pending|Running"}) == 1)
+              * on (cluster, pod) group_left (label_gitlab_project, label_gitlab_job_name)
+              max by (cluster, pod, label_gitlab_project, label_gitlab_job_name) (kube_pod_labels{job="kube-state-metrics", namespace="gitlab-runner", pod=~"runner-.*"})
+            )
+
+        # Largest CPU request of a live job pod: tells 4 CPU jobs from 0.5 CPU ones.
+        - record: gitlab_runner_job_pod:cpu_requests:max
+          expr: |
+            max by (cluster, label_gitlab_project, label_gitlab_job_name) (
+              sum by (cluster, pod) (max by (cluster, pod, container) (kube_pod_container_resource_requests{job="kube-state-metrics", namespace="gitlab-runner", pod=~"runner-.*", resource="cpu"}))
+              * on (cluster, pod) group_left (label_gitlab_project, label_gitlab_job_name)
+              max by (cluster, pod, label_gitlab_project, label_gitlab_job_name) (kube_pod_labels{job="kube-state-metrics", namespace="gitlab-runner", pod=~"runner-.*"})
+            )
+
+        # Pods still Pending 14 min after creation: the runner's poll_timeout (900 s)
+        # is about to fail the job. Not 900: the runner deletes the pod between 900
+        # and 925 s, and a 1 min evaluation misses ~2/3 of them (2-day backtest:
+        # 17 pods at 900 s, 45 at 840 s, of which 42 never started and 3 started in
+        # their 15th minute). Keeps the pod label (a handful of series) so a panel
+        # counts each pod once: count(max_over_time(...[R])). Value = age in seconds.
+        - record: gitlab_runner_job_pod:pending_over_poll_timeout
+          expr: |
+            max by (cluster, pod, label_gitlab_project, label_gitlab_job_name) (
+              (
+                (time() - max by (cluster, pod) (kube_pod_created{job="kube-state-metrics", namespace="gitlab-runner", pod=~"runner-.*"})) >= 840
+                and on (cluster, pod)
+                (max by (cluster, pod) (kube_pod_status_phase{job="kube-state-metrics", namespace="gitlab-runner", pod=~"runner-.*", phase="Pending"}) == 1)
+              )
+              * on (cluster, pod) group_left (label_gitlab_project, label_gitlab_job_name)
+              max by (cluster, pod, label_gitlab_project, label_gitlab_job_name) (kube_pod_labels{job="kube-state-metrics", namespace="gitlab-runner", pod=~"runner-.*"})
+            )
+
+        # One sample per job pod, in the minute after it got scheduled: the time it
+        # waited for a node (scheduled - created), i.e. for capacity, image pull
+        # excluded. Keeps the pod label so a panel can count jobs and spread them by
+        # wait: count(count_over_time(...[R])), count(max_over_time(...[R]) > 300).
+        # Pods scheduled in [t-120 s, t-60 s): every pod falls in exactly one
+        # evaluation, and last_over_time([3m]) still sees pods already deleted.
+        # Pods that never get a node are in pending_over_poll_timeout instead.
+        - record: gitlab_runner_job_pod:schedule_wait_seconds
+          expr: |
+            max by (cluster, pod, label_gitlab_project, label_gitlab_job_name) (
+              (
+                (
+                  max by (cluster, pod) (last_over_time(kube_pod_status_scheduled_time{job="kube-state-metrics", namespace="gitlab-runner", pod=~"runner-.*"}[3m]))
+                  - on (cluster, pod)
+                  max by (cluster, pod) (last_over_time(kube_pod_created{job="kube-state-metrics", namespace="gitlab-runner", pod=~"runner-.*"}[3m]))
+                )
+                and on (cluster, pod)
+                (
+                  (max by (cluster, pod) (last_over_time(kube_pod_status_scheduled_time{job="kube-state-metrics", namespace="gitlab-runner", pod=~"runner-.*"}[3m])) >= time() - 120)
+                  < time() - 60
+                )
+              )
+              * on (cluster, pod) group_left (label_gitlab_project, label_gitlab_job_name)
+              max by (cluster, pod, label_gitlab_project, label_gitlab_job_name) (last_over_time(kube_pod_labels{job="kube-state-metrics", namespace="gitlab-runner", pod=~"runner-.*"}[3m]))
+            )

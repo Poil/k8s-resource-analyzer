@@ -97,6 +97,38 @@ The Historical Baseline table at the center of the dashboard does the heavy lift
 
 ---
 
+## 🏃 GitLab Runner pipelines: capacity, waits and cost (Optional)
+
+The rightsizing dashboards above tell you what each job *should* request. The **GitLab Runner Pipelines** dashboard tells you why jobs *wait*, who reserves the CPU, and what the CI nodes cost, for runners using the Kubernetes executor.
+
+**1. Deploy the rules.** `rules/gitlab-runner-rules.yaml` records, once a minute, a few series per project and job name (`gitlab_runner_job_pod:*`): Pending/Running pod count, CPU requested, pods about to hit the runner's `poll_timeout`, and how long each job pod waited for a node. CI pods are short-lived and numerous, so joining every pod to its labels at query time over several days is slow; these rules do it once. Same requirements as the main rules: the `release` label matching your `ruleSelector`, the `gitlab/project` and `gitlab/job-name` pod labels exported by kube-state-metrics, and a `cluster` label. Job pods are expected in the `gitlab-runner` namespace.
+
+Tests (promtool needs the rule groups only, `yq` extracts them):
+```bash
+yq '.spec' rules/gitlab-runner-rules.yaml > rules/tests/gitlab-runner-rules.promtool.yaml
+promtool test rules rules/tests/gitlab-runner_test.yaml
+```
+
+**2. Import the dashboard** `dashboards/gitlab-runner-pipeline-dashboard.json`, or generate it with your defaults first (Python standard library only):
+```bash
+python3 dashboards/gen_gitlab_runner.py --cluster my-ci-cluster --nodepool ci --disk-mibps 250 --disk-iops 3000
+```
+`--namespace` changes the job pods' namespace and `--disk-device` the data disk regex (EC2 Nitro NVMe by default).
+
+What each row needs:
+
+| Row | Needs |
+| --- | --- |
+| Capacity now / over time | Karpenter metrics (`karpenter_nodepools_usage`, `karpenter_nodepools_limit`) and the `karpenter.sh/nodepool` node label in `kube_node_labels` |
+| Waits and failures, Who reserves the CPU | the rules above, kube-state-metrics, the runner's own metrics (`gitlab_runner_*`) |
+| Runner managers | the runner's metrics endpoint scraped (`metrics.enabled` in the Helm chart); the `Runner` variable lists their scrape `job` |
+| Disk and I/O | node-exporter and cAdvisor PSI metrics (`container_pressure_*`) |
+| Cost | [OpenCost](https://www.opencost.io/) (`node_total_hourly_cost`) |
+
+Rows whose metrics you don't have simply stay empty.
+
+---
+
 ## 🤝 Contributing
 
 Feel free to open issues or submit pull requests if you have ideas to make the queries faster, the dashboard more intuitive, or the AI prompts more accurate!

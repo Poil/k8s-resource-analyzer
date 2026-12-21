@@ -1,0 +1,2722 @@
+{
+  "uid": "k8sra-gitlab-runner-pipeline",
+  "title": "GitLab Runner Pipelines",
+  "tags": [
+    "gitlab-runner",
+    "ci",
+    "karpenter",
+    "k8soptimizer"
+  ],
+  "timezone": "browser",
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 42,
+  "refresh": "5m",
+  "time": {
+    "from": "now-2d",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "type": "datasource",
+        "name": "datasource",
+        "label": "Datasource",
+        "query": "prometheus",
+        "refresh": 1,
+        "includeAll": false,
+        "current": {},
+        "options": []
+      },
+      {
+        "type": "query",
+        "name": "cluster",
+        "label": "Cluster",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "label_values(gitlab_runner_concurrent, cluster)",
+        "query": {
+          "qryType": 1,
+          "query": "label_values(gitlab_runner_concurrent, cluster)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 2,
+        "includeAll": false,
+        "multi": false,
+        "sort": 1
+      },
+      {
+        "type": "query",
+        "name": "nodepool",
+        "label": "NodePool",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "label_values(karpenter_nodepools_limit{cluster=\"$cluster\"}, nodepool)",
+        "query": {
+          "qryType": 1,
+          "query": "label_values(karpenter_nodepools_limit{cluster=\"$cluster\"}, nodepool)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 2,
+        "includeAll": false,
+        "multi": false,
+        "sort": 1
+      },
+      {
+        "type": "query",
+        "name": "runner",
+        "label": "Runner",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "label_values(gitlab_runner_concurrent{cluster=\"$cluster\"}, job)",
+        "query": {
+          "qryType": 1,
+          "query": "label_values(gitlab_runner_concurrent{cluster=\"$cluster\"}, job)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 2,
+        "includeAll": true,
+        "multi": true,
+        "sort": 1,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "type": "query",
+        "name": "project",
+        "label": "Project",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "definition": "label_values(gitlab_runner_job_pod:cpu_requests:max{cluster=\"$cluster\"}, label_gitlab_project)",
+        "query": {
+          "qryType": 1,
+          "query": "label_values(gitlab_runner_job_pod:cpu_requests:max{cluster=\"$cluster\"}, label_gitlab_project)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 2,
+        "includeAll": true,
+        "multi": true,
+        "sort": 1,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [],
+  "panels": [
+    {
+      "type": "row",
+      "title": "Capacity now ($nodepool)",
+      "id": 1,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "title": "Pool CPU used",
+      "description": "vCPU Karpenter counts in the NodePool (whole instances, DaemonSets included) against its limit. At the limit, Karpenter launches nothing more and new job pods stay Pending until a node has room.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "100 * max(karpenter_nodepools_usage{cluster=\"$cluster\", nodepool=\"$nodepool\", resource_type=\"cpu\"}) / max(karpenter_nodepools_limit{cluster=\"$cluster\", nodepool=\"$nodepool\", resource_type=\"cpu\"})",
+          "legendFormat": "",
+          "refId": "A",
+          "range": false,
+          "instant": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 90
+              },
+              {
+                "color": "red",
+                "value": 98
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "percent",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      },
+      "id": 2,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 4,
+        "x": 0,
+        "y": 1
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Job pods pending",
+      "description": "Job pods waiting for a node (includes the normal ~1 min of node boot and image pull).",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count((max by (pod) (kube_pod_status_phase{cluster=\"$cluster\", job=\"kube-state-metrics\", namespace=\"gitlab-runner\", pod=~\"runner-.*\", phase=\"Pending\"}) == 1)) or vector(0)",
+          "legendFormat": "",
+          "refId": "A",
+          "range": false,
+          "instant": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 5
+              },
+              {
+                "color": "red",
+                "value": 15
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      },
+      "id": 3,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 4,
+        "y": 1
+      }
+    },
+    {
+      "type": "stat",
+      "title": "CPU wanted by pending jobs",
+      "description": "Sum of the CPU requests of the Pending job pods.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(sum by (pod) (max by (pod, container) (kube_pod_container_resource_requests{cluster=\"$cluster\", job=\"kube-state-metrics\", namespace=\"gitlab-runner\", pod=~\"runner-.*\", resource=\"cpu\"})) * on (pod) (max by (pod) (kube_pod_status_phase{cluster=\"$cluster\", job=\"kube-state-metrics\", namespace=\"gitlab-runner\", pod=~\"runner-.*\", phase=\"Pending\"}) == 1)) or vector(0)",
+          "legendFormat": "",
+          "refId": "A",
+          "range": false,
+          "instant": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "none",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      },
+      "id": 4,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 9,
+        "y": 1
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Largest free slot",
+      "description": "The biggest CPU request that still fits on an existing node of the pool (DaemonSets counted). A job asking more waits for a new node, which the NodePool limit can forbid.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max(((max by (node) (kube_node_status_allocatable{cluster=\"$cluster\", resource=\"cpu\"}) * on (node) max by (node) (kube_node_labels{cluster=\"$cluster\", label_karpenter_sh_nodepool=\"$nodepool\"})) - on (node) sum by (node) (max by (node, pod, container) (kube_pod_container_resource_requests{cluster=\"$cluster\", resource=\"cpu\"}))))",
+          "legendFormat": "",
+          "refId": "A",
+          "range": false,
+          "instant": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 2
+              },
+              {
+                "color": "green",
+                "value": 4.6
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "none",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      },
+      "id": 5,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 14,
+        "y": 1
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Nodes",
+      "description": "Nodes in the pool.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count((max by (node) (kube_node_status_allocatable{cluster=\"$cluster\", resource=\"cpu\"}) * on (node) max by (node) (kube_node_labels{cluster=\"$cluster\", label_karpenter_sh_nodepool=\"$nodepool\"})))",
+          "legendFormat": "",
+          "refId": "A",
+          "range": false,
+          "instant": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      },
+      "id": 6,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 5,
+        "x": 19,
+        "y": 1
+      }
+    },
+    {
+      "type": "row",
+      "title": "Capacity over time",
+      "id": 7,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 5
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Pool usage vs limit, and CPU wanted by pending jobs",
+      "description": "When the blue line sits on the limit and orange shows up, jobs wait for capacity, not for the runner.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max(karpenter_nodepools_usage{cluster=\"$cluster\", nodepool=\"$nodepool\", resource_type=\"cpu\"})",
+          "legendFormat": "Pool usage (vCPU)",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max(karpenter_nodepools_limit{cluster=\"$cluster\", nodepool=\"$nodepool\", resource_type=\"cpu\"})",
+          "legendFormat": "Limit",
+          "refId": "B",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(sum by (pod) (max by (pod, container) (kube_pod_container_resource_requests{cluster=\"$cluster\", job=\"kube-state-metrics\", namespace=\"gitlab-runner\", pod=~\"runner-.*\", resource=\"cpu\"})) * on (pod) (max by (pod) (kube_pod_status_phase{cluster=\"$cluster\", job=\"kube-state-metrics\", namespace=\"gitlab-runner\", pod=~\"runner-.*\", phase=\"Pending\"}) == 1)) or vector(0)",
+          "legendFormat": "CPU wanted by pending jobs",
+          "refId": "C",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "unit": "none",
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pool usage (vCPU)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Limit"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              },
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    10,
+                    6
+                  ]
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU wanted by pending jobs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 8,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 6
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Free CPU in the pool",
+      "description": "Total CPU left on the nodes vs the largest block on one node. A big total with a small largest slot means the free CPU is scattered over many small nodes (fragmentation).",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum(((max by (node) (kube_node_status_allocatable{cluster=\"$cluster\", resource=\"cpu\"}) * on (node) max by (node) (kube_node_labels{cluster=\"$cluster\", label_karpenter_sh_nodepool=\"$nodepool\"})) - on (node) sum by (node) (max by (node, pod, container) (kube_pod_container_resource_requests{cluster=\"$cluster\", resource=\"cpu\"}))))",
+          "legendFormat": "Free CPU, all nodes",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max(((max by (node) (kube_node_status_allocatable{cluster=\"$cluster\", resource=\"cpu\"}) * on (node) max by (node) (kube_node_labels{cluster=\"$cluster\", label_karpenter_sh_nodepool=\"$nodepool\"})) - on (node) sum by (node) (max by (node, pod, container) (kube_pod_container_resource_requests{cluster=\"$cluster\", resource=\"cpu\"}))))",
+          "legendFormat": "Largest free slot",
+          "refId": "B",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "unit": "none",
+          "decimals": 1
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Free CPU, all nodes"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Largest free slot"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 9,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 15
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Nodes by size",
+      "description": "Nodes in the pool by allocatable CPU. Many 2 vCPU nodes = small free slots and more DaemonSet overhead.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count((max by (node) (kube_node_status_allocatable{cluster=\"$cluster\", resource=\"cpu\"}) * on (node) max by (node) (kube_node_labels{cluster=\"$cluster\", label_karpenter_sh_nodepool=\"$nodepool\"})) <= 2.5) or vector(0)",
+          "legendFormat": "2 vCPU",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count((max by (node) (kube_node_status_allocatable{cluster=\"$cluster\", resource=\"cpu\"}) * on (node) max by (node) (kube_node_labels{cluster=\"$cluster\", label_karpenter_sh_nodepool=\"$nodepool\"})) > 2.5 <= 4.5) or vector(0)",
+          "legendFormat": "4 vCPU",
+          "refId": "B",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count((max by (node) (kube_node_status_allocatable{cluster=\"$cluster\", resource=\"cpu\"}) * on (node) max by (node) (kube_node_labels{cluster=\"$cluster\", label_karpenter_sh_nodepool=\"$nodepool\"})) > 4.5 <= 8.5) or vector(0)",
+          "legendFormat": "8 vCPU",
+          "refId": "C",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count((max by (node) (kube_node_status_allocatable{cluster=\"$cluster\", resource=\"cpu\"}) * on (node) max by (node) (kube_node_labels{cluster=\"$cluster\", label_karpenter_sh_nodepool=\"$nodepool\"})) > 8.5) or vector(0)",
+          "legendFormat": "16+ vCPU",
+          "refId": "D",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 40,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "sortBy": "Mean",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 10,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 15
+      }
+    },
+    {
+      "type": "row",
+      "title": "Waits and failures",
+      "id": 11,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 23
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Pending job pods by CPU request",
+      "description": "Small jobs barely wait; jobs asking 2 CPU or more wait for a node big enough.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count((sum by (pod) (max by (pod, container) (kube_pod_container_resource_requests{cluster=\"$cluster\", job=\"kube-state-metrics\", namespace=\"gitlab-runner\", pod=~\"runner-.*\", resource=\"cpu\"})) * on (pod) (max by (pod) (kube_pod_status_phase{cluster=\"$cluster\", job=\"kube-state-metrics\", namespace=\"gitlab-runner\", pod=~\"runner-.*\", phase=\"Pending\"}) == 1)) <= 0.5) or vector(0)",
+          "legendFormat": "\u2264 0.5 CPU",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count((sum by (pod) (max by (pod, container) (kube_pod_container_resource_requests{cluster=\"$cluster\", job=\"kube-state-metrics\", namespace=\"gitlab-runner\", pod=~\"runner-.*\", resource=\"cpu\"})) * on (pod) (max by (pod) (kube_pod_status_phase{cluster=\"$cluster\", job=\"kube-state-metrics\", namespace=\"gitlab-runner\", pod=~\"runner-.*\", phase=\"Pending\"}) == 1)) > 0.5 <= 1) or vector(0)",
+          "legendFormat": "0.5\u20131 CPU",
+          "refId": "B",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count((sum by (pod) (max by (pod, container) (kube_pod_container_resource_requests{cluster=\"$cluster\", job=\"kube-state-metrics\", namespace=\"gitlab-runner\", pod=~\"runner-.*\", resource=\"cpu\"})) * on (pod) (max by (pod) (kube_pod_status_phase{cluster=\"$cluster\", job=\"kube-state-metrics\", namespace=\"gitlab-runner\", pod=~\"runner-.*\", phase=\"Pending\"}) == 1)) > 1 < 2) or vector(0)",
+          "legendFormat": "1\u20132 CPU",
+          "refId": "C",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count((sum by (pod) (max by (pod, container) (kube_pod_container_resource_requests{cluster=\"$cluster\", job=\"kube-state-metrics\", namespace=\"gitlab-runner\", pod=~\"runner-.*\", resource=\"cpu\"})) * on (pod) (max by (pod) (kube_pod_status_phase{cluster=\"$cluster\", job=\"kube-state-metrics\", namespace=\"gitlab-runner\", pod=~\"runner-.*\", phase=\"Pending\"}) == 1)) >= 2) or vector(0)",
+          "legendFormat": "\u2265 2 CPU",
+          "refId": "D",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 40,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "\u2265 2 CPU"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "mean"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 12,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Failed jobs by reason",
+      "description": "gitlab_runner_failed_jobs_total. A job pod that never starts within poll_timeout is a runner_system_failure; script_failure and job_canceled are the jobs themselves.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (failure_reason) (increase(gitlab_runner_failed_jobs_total{cluster=\"$cluster\", job=~\"$runner\"}[$__interval])) > 0",
+          "legendFormat": "{{failure_reason}}",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "format": "time_series",
+          "interval": "2m"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "runner_system_failure"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum"
+          ],
+          "sortBy": "Sum",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 13,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Jobs by wait for a node",
+      "description": "Job pods over the selected range, by the time they waited for a node (scheduled - created, image pull excluded). Timeouts never got one: the runner failed them at 15 min.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count(max_over_time(gitlab_runner_job_pod:schedule_wait_seconds{cluster=\"$cluster\", label_gitlab_project=~\"$project\"}[$__range]) <= 60) or vector(0)",
+          "legendFormat": "< 1 min",
+          "refId": "A",
+          "range": false,
+          "instant": true,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count(max_over_time(gitlab_runner_job_pod:schedule_wait_seconds{cluster=\"$cluster\", label_gitlab_project=~\"$project\"}[$__range]) > 60 <= 300) or vector(0)",
+          "legendFormat": "1\u20135 min",
+          "refId": "B",
+          "range": false,
+          "instant": true,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count(max_over_time(gitlab_runner_job_pod:schedule_wait_seconds{cluster=\"$cluster\", label_gitlab_project=~\"$project\"}[$__range]) > 300) or vector(0)",
+          "legendFormat": "5\u201314 min",
+          "refId": "C",
+          "range": false,
+          "instant": true,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count(max_over_time(gitlab_runner_job_pod:pending_over_poll_timeout{cluster=\"$cluster\", label_gitlab_project=~\"$project\"}[$__range])) or vector(0)",
+          "legendFormat": "Timeout (15 min)",
+          "refId": "D",
+          "range": false,
+          "instant": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "5\u201314 min"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Timeout (15 min)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "showUnfilled": true,
+        "valueMode": "text",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "id": 14,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 6,
+        "x": 0,
+        "y": 32
+      }
+    },
+    {
+      "type": "table",
+      "title": "Jobs asking 2 CPU or more",
+      "description": "Over the selected range, per project and job name. Wait = minutes Pending, summed over runs. Timeouts = pods Pending 14 min or more, which the runner fails at 15 (poll_timeout = 900). With the DaemonSets added, a 4 CPU request does not fit a 4 vCPU node: 3.5 often does.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count by (label_gitlab_project, label_gitlab_job_name) (count_over_time(gitlab_runner_job_pod:schedule_wait_seconds{cluster=\"$cluster\", label_gitlab_project=~\"$project\"}[$__range])) and on (label_gitlab_project, label_gitlab_job_name) (max by (label_gitlab_project, label_gitlab_job_name) (max_over_time(gitlab_runner_job_pod:cpu_requests:max{cluster=\"$cluster\", label_gitlab_project=~\"$project\"}[$__range])) >= 2)",
+          "legendFormat": "",
+          "refId": "A",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(max by (label_gitlab_project, label_gitlab_job_name) (max_over_time(gitlab_runner_job_pod:cpu_requests:max{cluster=\"$cluster\", label_gitlab_project=~\"$project\"}[$__range])) >= 2)",
+          "legendFormat": "",
+          "refId": "B",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (label_gitlab_project, label_gitlab_job_name) (sum_over_time(gitlab_runner_job_pod:count{cluster=\"$cluster\", label_gitlab_project=~\"$project\", phase=\"Pending\"}[$__range])) and on (label_gitlab_project, label_gitlab_job_name) (max by (label_gitlab_project, label_gitlab_job_name) (max_over_time(gitlab_runner_job_pod:cpu_requests:max{cluster=\"$cluster\", label_gitlab_project=~\"$project\"}[$__range])) >= 2)",
+          "legendFormat": "",
+          "refId": "C",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (label_gitlab_project, label_gitlab_job_name) (sum_over_time(gitlab_runner_job_pod:cpu_requests:sum{cluster=\"$cluster\", label_gitlab_project=~\"$project\", phase=\"Running\"}[$__range])) / 60 and on (label_gitlab_project, label_gitlab_job_name) (max by (label_gitlab_project, label_gitlab_job_name) (max_over_time(gitlab_runner_job_pod:cpu_requests:max{cluster=\"$cluster\", label_gitlab_project=~\"$project\"}[$__range])) >= 2)",
+          "legendFormat": "",
+          "refId": "D",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count by (label_gitlab_project, label_gitlab_job_name) (max_over_time(gitlab_runner_job_pod:pending_over_poll_timeout{cluster=\"$cluster\", label_gitlab_project=~\"$project\"}[$__range]))",
+          "legendFormat": "",
+          "refId": "E",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "label_gitlab_project": 0,
+              "label_gitlab_job_name": 1,
+              "Value #A": 2,
+              "Value #B": 3,
+              "Value #C": 4,
+              "Value #D": 5,
+              "Value #E": 6
+            },
+            "renameByName": {
+              "Value #A": "Runs",
+              "Value #B": "CPU request",
+              "Value #C": "Wait (min)",
+              "Value #D": "CPU-h",
+              "Value #E": "Timeouts",
+              "label_gitlab_project": "Project",
+              "label_gitlab_job_name": "Job"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Wait (min)",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Timeouts"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "transparent",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU request"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU-h"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "id": 15,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 18,
+        "x": 6,
+        "y": 32
+      }
+    },
+    {
+      "type": "row",
+      "title": "Who reserves the CPU",
+      "id": 16,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 42
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "CPU requested by running jobs, per project",
+      "description": "What the scheduler reserves for running job pods (requests, not real usage), per GitLab project.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (label_gitlab_project) (gitlab_runner_job_pod:cpu_requests:sum{cluster=\"$cluster\", label_gitlab_project=~\"$project\", phase=\"Running\"})",
+          "legendFormat": "{{label_gitlab_project}}",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 40,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "unit": "none",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "mean"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 17,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 0,
+        "y": 43
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "CPU wanted by pending jobs, per project",
+      "description": "CPU requests of the job pods still Pending: who is waiting for capacity.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (label_gitlab_project) (gitlab_runner_job_pod:cpu_requests:sum{cluster=\"$cluster\", label_gitlab_project=~\"$project\", phase=\"Pending\"})",
+          "legendFormat": "{{label_gitlab_project}}",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "unit": "none",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "mean"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 18,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 12,
+        "x": 12,
+        "y": 43
+      }
+    },
+    {
+      "type": "table",
+      "title": "Projects over the range",
+      "description": "CPU-h = CPU request \u00d7 minutes Running / 60 (what the project reserves, not real usage). Largest request = the biggest job pod request of the project.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count by (label_gitlab_project) (count_over_time(gitlab_runner_job_pod:schedule_wait_seconds{cluster=\"$cluster\", label_gitlab_project=~\"$project\"}[$__range]))",
+          "legendFormat": "",
+          "refId": "A",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (label_gitlab_project) (sum_over_time(gitlab_runner_job_pod:cpu_requests:sum{cluster=\"$cluster\", label_gitlab_project=~\"$project\", phase=\"Running\"}[$__range])) / 60",
+          "legendFormat": "",
+          "refId": "B",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (label_gitlab_project) (max_over_time(gitlab_runner_job_pod:cpu_requests:max{cluster=\"$cluster\", label_gitlab_project=~\"$project\"}[$__range]))",
+          "legendFormat": "",
+          "refId": "C",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (label_gitlab_project) (sum_over_time(gitlab_runner_job_pod:count{cluster=\"$cluster\", label_gitlab_project=~\"$project\", phase=\"Pending\"}[$__range]))",
+          "legendFormat": "",
+          "refId": "D",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count by (label_gitlab_project) (max_over_time(gitlab_runner_job_pod:schedule_wait_seconds{cluster=\"$cluster\", label_gitlab_project=~\"$project\"}[$__range]) > 300)",
+          "legendFormat": "",
+          "refId": "E",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count by (label_gitlab_project) (max_over_time(gitlab_runner_job_pod:pending_over_poll_timeout{cluster=\"$cluster\", label_gitlab_project=~\"$project\"}[$__range]))",
+          "legendFormat": "",
+          "refId": "F",
+          "range": false,
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "label_gitlab_project": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4,
+              "Value #E": 5,
+              "Value #F": 6
+            },
+            "renameByName": {
+              "Value #A": "Jobs",
+              "Value #B": "CPU-h",
+              "Value #C": "Largest request",
+              "Value #D": "Wait (min)",
+              "Value #E": "Waited > 5 min",
+              "Value #F": "Timeouts",
+              "label_gitlab_project": "Project",
+              "label_gitlab_job_name": "Job"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "CPU-h",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          },
+          "decimals": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Timeouts"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "transparent",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Largest request"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "transparent",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 2
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Waited > 5 min"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "transparent",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CPU-h"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "id": 19,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 53
+      }
+    },
+    {
+      "type": "row",
+      "title": "Runner managers",
+      "id": 20,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 65
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Running jobs by stage",
+      "description": "gitlab_runner_jobs: jobs this runner handles now, by executor stage (prepare = waiting for the pod to start).",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (job, executor_stage) (gitlab_runner_jobs{cluster=\"$cluster\", job=~\"$runner\", state=\"running\"})",
+          "legendFormat": "{{job}} {{executor_stage}}",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (job) (gitlab_runner_concurrent{cluster=\"$cluster\", job=~\"$runner\"})",
+          "legendFormat": "{{job}} concurrent limit",
+          "refId": "B",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max",
+            "mean"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 21,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 66
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Jobs started",
+      "description": "Jobs started per interval, per runner.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (job) (increase(gitlab_runner_jobs_total{cluster=\"$cluster\", job=~\"$runner\"}[$__interval]))",
+          "legendFormat": "{{job}}",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "format": "time_series",
+          "interval": "2m"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum"
+          ],
+          "sortBy": "Sum",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 22,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 66
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Time in the GitLab queue before pickup",
+      "description": "Average time a job waited in GitLab before this runner took it. High here (not in Pending) means the runner itself is short of concurrent slots or request concurrency.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (job) (rate(gitlab_runner_job_queue_duration_seconds_sum{cluster=\"$cluster\", job=~\"$runner\"}[$__rate_interval])) / sum by (job) (rate(gitlab_runner_job_queue_duration_seconds_count{cluster=\"$cluster\", job=~\"$runner\"}[$__rate_interval]))",
+          "legendFormat": "{{job}}",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "sortBy": "Mean",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 23,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 74
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Average job duration",
+      "description": "Average duration of the jobs that finished in each interval.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (job) (rate(gitlab_runner_job_duration_seconds_sum{cluster=\"$cluster\", job=~\"$runner\"}[$__rate_interval])) / sum by (job) (rate(gitlab_runner_job_duration_seconds_count{cluster=\"$cluster\", job=~\"$runner\"}[$__rate_interval]))",
+          "legendFormat": "{{job}}",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "sortBy": "Mean",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 24,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 74
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Runner errors",
+      "description": "Errors logged by the runner managers, by level.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (job, level) (increase(gitlab_runner_errors_total{cluster=\"$cluster\", job=~\"$runner\"}[$__interval])) > 0",
+          "legendFormat": "{{job}} {{level}}",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "format": "time_series",
+          "interval": "2m"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum"
+          ],
+          "sortBy": "Sum",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 25,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 82
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "GitLab API requests by status",
+      "description": "Calls from the runner managers to the GitLab API. A rise of non-200 statuses points at GitLab, not the cluster.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (endpoint, status) (increase(gitlab_runner_api_request_statuses_total{cluster=\"$cluster\", job=~\"$runner\"}[$__interval]))",
+          "legendFormat": "{{endpoint}} {{status}}",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "format": "time_series",
+          "interval": "2m"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "sum"
+          ],
+          "sortBy": "Sum",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 26,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 82
+      }
+    },
+    {
+      "type": "row",
+      "title": "Disk and I/O ($nodepool)",
+      "id": 27,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 90
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Data disk throughput by node",
+      "description": "Read + write of the busiest disk of each node of the pool, in MiB/s. A node flat at the volume's throughput limit (red line, when set) is disk-bound and its jobs wait on I/O.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (node) (((rate(node_disk_read_bytes_total{cluster=\"$cluster\", device=~\"nvme[0-9]+n1\"}[$__rate_interval]) + rate(node_disk_written_bytes_total{cluster=\"$cluster\", device=~\"nvme[0-9]+n1\"}[$__rate_interval])) / 1048576) * on (instance) group_left(node) label_replace(max by (instance, nodename) (node_uname_info{cluster=\"$cluster\"}), \"node\", \"$1\", \"nodename\", \"(.*)\")) * on (node) max by (node) (kube_node_labels{cluster=\"$cluster\", label_karpenter_sh_nodepool=\"$nodepool\"})",
+          "legendFormat": "{{node}}",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "unit": "MiBs",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 28,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 91
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Data disk IOPS by node",
+      "description": "Read + write operations per second of the busiest disk of each node of the pool, against the volume's IOPS limit (red line, when set).",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "max by (node) ((rate(node_disk_reads_completed_total{cluster=\"$cluster\", device=~\"nvme[0-9]+n1\"}[$__rate_interval]) + rate(node_disk_writes_completed_total{cluster=\"$cluster\", device=~\"nvme[0-9]+n1\"}[$__rate_interval])) * on (instance) group_left(node) label_replace(max by (instance, nodename) (node_uname_info{cluster=\"$cluster\"}), \"node\", \"$1\", \"nodename\", \"(.*)\")) * on (node) max by (node) (kube_node_labels{cluster=\"$cluster\", label_karpenter_sh_nodepool=\"$nodepool\"})",
+          "legendFormat": "{{node}}",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "unit": "iops",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "max"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 29,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 91
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Jobs waiting on I/O, by project",
+      "description": "Pressure stall of the job build containers on I/O (PSI some): 1 = one job stalled on the disk the whole time. Compare with the CPU panel on the right: a job slower than usual with I/O far above CPU needs a faster disk or fewer neighbours, not more CPU.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (label_gitlab_project) (rate(container_pressure_io_waiting_seconds_total{cluster=\"$cluster\", namespace=\"gitlab-runner\", container=\"build\"}[$__rate_interval]) * on (pod) group_left(label_gitlab_project) max by (pod, label_gitlab_project) (kube_pod_labels{cluster=\"$cluster\", job=\"kube-state-metrics\", namespace=\"gitlab-runner\", pod=~\"runner-.*\", label_gitlab_project=~\"$project\"}))",
+          "legendFormat": "{{label_gitlab_project}}",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 40,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "unit": "none",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "sortBy": "Mean",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 30,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 99
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Jobs waiting for CPU, by project",
+      "description": "Pressure stall of the job build containers on CPU (PSI some, throttling by the CPU limit included): 1 = one job waiting for CPU the whole time. High here means a CPU limit too low for the job.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (label_gitlab_project) (rate(container_pressure_cpu_waiting_seconds_total{cluster=\"$cluster\", namespace=\"gitlab-runner\", container=\"build\"}[$__rate_interval]) * on (pod) group_left(label_gitlab_project) max by (pod, label_gitlab_project) (kube_pod_labels{cluster=\"$cluster\", job=\"kube-state-metrics\", namespace=\"gitlab-runner\", pod=~\"runner-.*\", label_gitlab_project=~\"$project\"}))",
+          "legendFormat": "{{label_gitlab_project}}",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 40,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "unit": "none",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "sortBy": "Mean",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 31,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 99
+      }
+    },
+    {
+      "type": "row",
+      "title": "Cost ($nodepool)",
+      "id": 32,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 107
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "title": "Cost over the range",
+      "description": "OpenCost price of the pool's nodes over the selected range, in $.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum_over_time((sum(max by (node) (node_total_hourly_cost{cluster=\"$cluster\"}) * on (node) max by (node) (kube_node_labels{cluster=\"$cluster\", label_karpenter_sh_nodepool=\"$nodepool\"})))[$__range:5m]) / 12",
+          "legendFormat": "",
+          "refId": "A",
+          "range": false,
+          "instant": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "currencyUSD",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      },
+      "id": 33,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 0,
+        "y": 108
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Cost per day",
+      "description": "OpenCost price of the pool's nodes per day (UTC), in $.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum_over_time((sum(max by (node) (node_total_hourly_cost{cluster=\"$cluster\"}) * on (node) max by (node) (kube_node_labels{cluster=\"$cluster\", label_karpenter_sh_nodepool=\"$nodepool\"})))[1d:5m]) / 12",
+          "legendFormat": "Cost per day",
+          "refId": "A",
+          "range": true,
+          "instant": false,
+          "format": "time_series",
+          "interval": "1d"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "color": {
+            "mode": "palette-classic"
+          },
+          "min": 0,
+          "unit": "currencyUSD",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "calcs": [
+            "mean",
+            "sum"
+          ],
+          "sortBy": "Mean",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 34,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 6,
+        "y": 108
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Cost per vCPU-hour",
+      "description": "$ per vCPU counted by Karpenter per hour, over the range: a rise means pricier instances (sizes, on-demand instead of spot), not more capacity.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "(sum_over_time((sum(max by (node) (node_total_hourly_cost{cluster=\"$cluster\"}) * on (node) max by (node) (kube_node_labels{cluster=\"$cluster\", label_karpenter_sh_nodepool=\"$nodepool\"})))[$__range:5m]) / 12) / (sum_over_time(max(karpenter_nodepools_usage{cluster=\"$cluster\", nodepool=\"$nodepool\", resource_type=\"cpu\"})[$__range:5m]) / 12)",
+          "legendFormat": "",
+          "refId": "A",
+          "range": false,
+          "instant": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "unit": "currencyUSD",
+          "decimals": 4
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value",
+        "justifyMode": "center",
+        "orientation": "auto"
+      },
+      "id": 35,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 6,
+        "x": 18,
+        "y": 108
+      }
+    },
+    {
+      "type": "row",
+      "title": "Notes",
+      "id": 36,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 116
+      },
+      "panels": []
+    },
+    {
+      "type": "text",
+      "title": "About this dashboard",
+      "options": {
+        "mode": "markdown",
+        "content": "- Job pods: namespace `gitlab-runner`, pods `runner-*`, from kube-state-metrics; the project and job name come from the runner's pod labels `gitlab/project` and `gitlab/job-name`.\n- Pool: the Karpenter NodePool the job pods land on. Its CPU limit counts whole instances, so many small nodes use the budget without leaving room for a big job.\n- Timeouts assume the runner's `poll_timeout = 900` (15 min), which fails a pod that never starts.\n- Per-project panels and tables read the `gitlab_runner_job_pod:*` series recorded every minute by `rules/gitlab-runner-rules.yaml`; they start empty and fill from the day the rules were deployed.\n- Capacity rows need Karpenter metrics, the Cost row OpenCost, the Disk row node-exporter and cAdvisor PSI metrics.\n- Generated by `dashboards/gen_gitlab_runner.py` ([k8s-resource-analyzer](https://github.com/Poil/k8s-resource-analyzer))."
+      },
+      "id": 37,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 117
+      }
+    }
+  ]
+}

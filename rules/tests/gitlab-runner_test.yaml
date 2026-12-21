@@ -1,0 +1,111 @@
+# Run from the repo root (promtool needs the rule groups only, not the PrometheusRule):
+#   yq '.spec' rules/gitlab-runner-rules.yaml > rules/tests/gitlab-runner-rules.promtool.yaml
+#   promtool test rules rules/tests/gitlab-runner_test.yaml
+rule_files:
+  - gitlab-runner-rules.promtool.yaml
+evaluation_interval: 1m
+
+tests:
+  # mobile-app build-android (4 CPU) never leaves Pending; web-backend backend (0.5 CPU) runs.
+  # OpenCost re-exports kube_* (job="opencost"): never counted twice.
+  - interval: 1m
+    input_series:
+      - series: 'kube_pod_labels{job="kube-state-metrics", cluster="c1", namespace="gitlab-runner", pod="runner-a", label_gitlab_project="mobile-app", label_gitlab_job_name="build-android"}'
+        values: '1x20'
+      - series: 'kube_pod_labels{job="opencost", cluster="c1", namespace="gitlab-runner", pod="runner-a", label_gitlab_project="mobile-app", label_gitlab_job_name="build-android"}'
+        values: '1x20'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics", cluster="c1", namespace="gitlab-runner", pod="runner-a", phase="Pending"}'
+        values: '1x20'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics", cluster="c1", namespace="gitlab-runner", pod="runner-a", phase="Running"}'
+        values: '0x20'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics", cluster="c1", namespace="gitlab-runner", pod="runner-a", container="build", resource="cpu"}'
+        values: '4x20'
+      - series: 'kube_pod_container_resource_requests{job="opencost", cluster="c1", namespace="gitlab-runner", pod="runner-a", container="build", resource="cpu"}'
+        values: '4x20'
+      - series: 'kube_pod_created{job="kube-state-metrics", cluster="c1", namespace="gitlab-runner", pod="runner-a"}'
+        values: '0x20'
+      - series: 'kube_pod_labels{job="kube-state-metrics", cluster="c1", namespace="gitlab-runner", pod="runner-b", label_gitlab_project="web-backend", label_gitlab_job_name="backend"}'
+        values: '1x20'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics", cluster="c1", namespace="gitlab-runner", pod="runner-b", phase="Running"}'
+        values: '1x20'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics", cluster="c1", namespace="gitlab-runner", pod="runner-b", phase="Pending"}'
+        values: '0x20'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics", cluster="c1", namespace="gitlab-runner", pod="runner-b", container="build", resource="cpu"}'
+        values: '0.4x20'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics", cluster="c1", namespace="gitlab-runner", pod="runner-b", container="helper", resource="cpu"}'
+        values: '0.1x20'
+      - series: 'kube_pod_created{job="kube-state-metrics", cluster="c1", namespace="gitlab-runner", pod="runner-b"}'
+        values: '0x20'
+    promql_expr_test:
+      - expr: gitlab_runner_job_pod:count
+        eval_time: 5m
+        exp_samples:
+          - labels: 'gitlab_runner_job_pod:count{cluster="c1", phase="Pending", label_gitlab_project="mobile-app", label_gitlab_job_name="build-android"}'
+            value: 1
+          - labels: 'gitlab_runner_job_pod:count{cluster="c1", phase="Running", label_gitlab_project="web-backend", label_gitlab_job_name="backend"}'
+            value: 1
+      - expr: gitlab_runner_job_pod:cpu_requests:sum
+        eval_time: 5m
+        exp_samples:
+          - labels: 'gitlab_runner_job_pod:cpu_requests:sum{cluster="c1", phase="Pending", label_gitlab_project="mobile-app", label_gitlab_job_name="build-android"}'
+            value: 4
+          - labels: 'gitlab_runner_job_pod:cpu_requests:sum{cluster="c1", phase="Running", label_gitlab_project="web-backend", label_gitlab_job_name="backend"}'
+            value: 0.5
+      - expr: gitlab_runner_job_pod:cpu_requests:max{label_gitlab_project="mobile-app"}
+        eval_time: 5m
+        exp_samples:
+          - labels: 'gitlab_runner_job_pod:cpu_requests:max{cluster="c1", label_gitlab_project="mobile-app", label_gitlab_job_name="build-android"}'
+            value: 4
+      # Pending 13 min: not yet. Pending 14 min: flagged. The running pod never is.
+      - expr: gitlab_runner_job_pod:pending_over_poll_timeout
+        eval_time: 13m
+        exp_samples: []
+      - expr: gitlab_runner_job_pod:pending_over_poll_timeout
+        eval_time: 14m
+        exp_samples:
+          - labels: 'gitlab_runner_job_pod:pending_over_poll_timeout{cluster="c1", pod="runner-a", label_gitlab_project="mobile-app", label_gitlab_job_name="build-android"}'
+            value: 840
+
+  # kube-state-metrics restart: the old instance still says Pending, the new one Running.
+  # One phase is kept per pod, so the evaluation does not fail on duplicate series.
+  - interval: 1m
+    input_series:
+      - series: 'kube_pod_labels{job="kube-state-metrics", cluster="c1", namespace="gitlab-runner", pod="runner-c", instance="ksm-old", label_gitlab_project="api", label_gitlab_job_name="test"}'
+        values: '1x5'
+      - series: 'kube_pod_labels{job="kube-state-metrics", cluster="c1", namespace="gitlab-runner", pod="runner-c", instance="ksm-new", label_gitlab_project="api", label_gitlab_job_name="test"}'
+        values: '1x5'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics", cluster="c1", namespace="gitlab-runner", pod="runner-c", instance="ksm-old", phase="Pending"}'
+        values: '1x5'
+      - series: 'kube_pod_status_phase{job="kube-state-metrics", cluster="c1", namespace="gitlab-runner", pod="runner-c", instance="ksm-new", phase="Running"}'
+        values: '1x5'
+      - series: 'kube_pod_container_resource_requests{job="kube-state-metrics", cluster="c1", namespace="gitlab-runner", pod="runner-c", container="build", resource="cpu"}'
+        values: '2x5'
+    promql_expr_test:
+      - expr: count(gitlab_runner_job_pod:cpu_requests:sum)
+        eval_time: 3m
+        exp_samples:
+          - labels: '{}'
+            value: 1
+
+  # Schedule wait: runner-d created at 0, scheduled at 400 s (waited 6m40s). It is recorded once,
+  # in the evaluation where its scheduling time falls in [t-120 s, t-60 s): at 8m ([360, 420)).
+  - interval: 1m
+    input_series:
+      - series: 'kube_pod_labels{job="kube-state-metrics", cluster="c1", namespace="gitlab-runner", pod="runner-d", label_gitlab_project="mobile-app", label_gitlab_job_name="build-android"}'
+        values: '1x10'
+      - series: 'kube_pod_created{job="kube-state-metrics", cluster="c1", namespace="gitlab-runner", pod="runner-d"}'
+        values: '0x10'
+      - series: 'kube_pod_status_scheduled_time{job="kube-state-metrics", cluster="c1", namespace="gitlab-runner", pod="runner-d"}'
+        values: '_x7 400x3'
+    promql_expr_test:
+      - expr: gitlab_runner_job_pod:schedule_wait_seconds
+        eval_time: 7m
+        exp_samples: []
+      - expr: gitlab_runner_job_pod:schedule_wait_seconds
+        eval_time: 8m
+        exp_samples:
+          - labels: 'gitlab_runner_job_pod:schedule_wait_seconds{cluster="c1", pod="runner-d", label_gitlab_project="mobile-app", label_gitlab_job_name="build-android"}'
+            value: 400
+      - expr: gitlab_runner_job_pod:schedule_wait_seconds
+        eval_time: 9m
+        exp_samples: []
