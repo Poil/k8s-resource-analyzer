@@ -777,28 +777,30 @@
               "Time": true
             },
             "indexByName": {
-              "namespace": 0,
-              "label_gitlab_project": 1,
-              "label_gitlab_job_name": 2,
-              "container": 3,
-              "Value #A": 4,
-              "Value #B": 5,
-              "Value #REQ_CPU": 6,
-              "Value #SUG_CPU": 7,
-              "Value #E": 8,
-              "Value #WASTE_CPU": 9,
-              "Value #C": 10,
-              "Value #D": 11,
-              "Value #REQ_MEM": 12,
-              "Value #SUG_MEM": 13,
-              "Value #F": 14,
-              "Value #WASTE_MEM": 15,
+              "Value #WASTE_MEM": 0,
+              "Value #WASTE_CPU": 1,
+              "namespace": 2,
+              "label_gitlab_project": 3,
+              "label_gitlab_job_name": 4,
+              "container": 5,
+              "Value #A": 6,
+              "Value #B": 7,
+              "Value #REQ_CPU": 8,
+              "Value #SUG_CPU": 9,
+              "Value #E": 10,
+              "Value #C": 11,
+              "Value #D": 12,
+              "Value #REQ_MEM": 13,
+              "Value #SUG_MEM": 14,
+              "Value #F": 15,
               "Value #G": 16,
               "Value #I": 17,
               "Value #H": 18,
               "Value #OOM": 19
             },
             "renameByName": {
+              "Value #WASTE_MEM": "Memory Waste",
+              "Value #WASTE_CPU": "CPU Waste (Cores)",
               "namespace": "Namespace",
               "label_gitlab_project": "GitLab Project",
               "label_gitlab_job_name": "Job Name",
@@ -808,13 +810,11 @@
               "Value #REQ_CPU": "CPU Request",
               "Value #SUG_CPU": "CPU Suggested",
               "Value #E": "CPU Limit (Cores)",
-              "Value #WASTE_CPU": "CPU Waste (Cores)",
               "Value #C": "Memory Avg",
               "Value #D": "Memory Max",
               "Value #REQ_MEM": "Memory Request",
               "Value #SUG_MEM": "Memory Suggested",
               "Value #F": "Memory Limit",
-              "Value #WASTE_MEM": "Memory Waste",
               "Value #G": "CPU Req/Max Ratio",
               "Value #I": "CPU Req/Avg Ratio",
               "Value #H": "Mem Req/Max Ratio",
@@ -1317,7 +1317,7 @@
       },
       "options": {
         "cellHeight": "sm",
-        "enablePagination": true,
+        "enablePagination": false,
         "showHeader": true,
         "sortBy": [
           {
@@ -1328,7 +1328,7 @@
       },
       "id": 1,
       "gridPos": {
-        "h": 34,
+        "h": 18,
         "w": 24,
         "x": 0,
         "y": 1
@@ -1344,7 +1344,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 35
+        "y": 19
       },
       "panels": [
         {
@@ -1442,7 +1442,7 @@
             "h": 11,
             "w": 24,
             "x": 0,
-            "y": 36
+            "y": 20
           }
         },
         {
@@ -1540,7 +1540,7 @@
             "h": 10,
             "w": 24,
             "x": 0,
-            "y": 47
+            "y": 31
           }
         },
         {
@@ -1605,7 +1605,7 @@
             "h": 9,
             "w": 24,
             "x": 0,
-            "y": 57
+            "y": 41
           }
         }
       ]
