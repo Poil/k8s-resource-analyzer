@@ -59,14 +59,12 @@ KINDS = {
 # Table height (grid units, ~38 px each): fits in a screen, so the rows scroll inside the panel under a fixed header.
 TABLE_HEIGHT = 18
 
-# Columns shown before the label columns.
-FIRST = ["WASTE_MEM", "WASTE_CPU"]
-
-# Table columns: (refId, column name), in display order after the label columns (except FIRST).
-COLUMNS = [("A", "CPU Avg (Cores)"), ("B", "CPU Max (Cores)"), ("REQ_CPU", "CPU Request"),
-           ("SUG_CPU", "CPU Suggested"), ("E", "CPU Limit (Cores)"), ("WASTE_CPU", "CPU Waste (Cores)"),
+# Table columns: (refId, column name), in display order after the label columns.
+COLUMNS = [("WASTE_MEM", "Memory Waste"), ("WASTE_CPU", "CPU Waste (Cores)"),
+           ("A", "CPU Avg (Cores)"), ("B", "CPU Max (Cores)"), ("REQ_CPU", "CPU Request"),
+           ("SUG_CPU", "CPU Suggested"), ("E", "CPU Limit (Cores)"),
            ("C", "Memory Avg"), ("D", "Memory Max"), ("REQ_MEM", "Memory Request"), ("SUG_MEM", "Memory Suggested"),
-           ("F", "Memory Limit"), ("WASTE_MEM", "Memory Waste"), ("G", "CPU Req/Max Ratio"),
+           ("F", "Memory Limit"), ("G", "CPU Req/Max Ratio"),
            ("I", "CPU Req/Avg Ratio"), ("H", "Mem Req/Max Ratio"), ("OOM", "OOM Kills")]
 
 # Suggested requests: CPU = p95 of the per-minute max usage + 15 %, rounded up to 10m; memory = max usage + 20 %,
@@ -193,8 +191,7 @@ def table(k):
     overrides += [waste("CPU Waste (Cores)", {"id": "decimals", "value": 2}, 0.5, 1),
                   waste("Memory Waste", mem, 2 ** 30, 4 * 2 ** 30),
                   waste("OOM Kills", {"id": "decimals", "value": 0}, 1, 1)]
-    values = {ref: (f"Value #{ref}", col) for ref, col in COLUMNS}
-    names = [values[ref] for ref in FIRST] + labels + [v for ref, v in values.items() if ref not in FIRST]
+    names = labels + [(f"Value #{ref}", col) for ref, col in COLUMNS]
     return {
         "type": "table", "title": k["table_title"], "datasource": DS,
         "description": "Requests and limits against the usage recorded over $long_period, sorted by the CPU "
