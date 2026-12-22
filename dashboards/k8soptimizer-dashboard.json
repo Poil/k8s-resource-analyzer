@@ -753,27 +753,29 @@
               "Time": true
             },
             "indexByName": {
-              "namespace": 0,
-              "workload": 1,
-              "container": 2,
-              "Value #A": 3,
-              "Value #B": 4,
-              "Value #REQ_CPU": 5,
-              "Value #SUG_CPU": 6,
-              "Value #E": 7,
-              "Value #WASTE_CPU": 8,
-              "Value #C": 9,
-              "Value #D": 10,
-              "Value #REQ_MEM": 11,
-              "Value #SUG_MEM": 12,
-              "Value #F": 13,
-              "Value #WASTE_MEM": 14,
+              "Value #WASTE_MEM": 0,
+              "Value #WASTE_CPU": 1,
+              "namespace": 2,
+              "workload": 3,
+              "container": 4,
+              "Value #A": 5,
+              "Value #B": 6,
+              "Value #REQ_CPU": 7,
+              "Value #SUG_CPU": 8,
+              "Value #E": 9,
+              "Value #C": 10,
+              "Value #D": 11,
+              "Value #REQ_MEM": 12,
+              "Value #SUG_MEM": 13,
+              "Value #F": 14,
               "Value #G": 15,
               "Value #I": 16,
               "Value #H": 17,
               "Value #OOM": 18
             },
             "renameByName": {
+              "Value #WASTE_MEM": "Memory Waste",
+              "Value #WASTE_CPU": "CPU Waste (Cores)",
               "namespace": "Namespace",
               "workload": "Workload",
               "container": "Container",
@@ -782,13 +784,11 @@
               "Value #REQ_CPU": "CPU Request",
               "Value #SUG_CPU": "CPU Suggested",
               "Value #E": "CPU Limit (Cores)",
-              "Value #WASTE_CPU": "CPU Waste (Cores)",
               "Value #C": "Memory Avg",
               "Value #D": "Memory Max",
               "Value #REQ_MEM": "Memory Request",
               "Value #SUG_MEM": "Memory Suggested",
               "Value #F": "Memory Limit",
-              "Value #WASTE_MEM": "Memory Waste",
               "Value #G": "CPU Req/Max Ratio",
               "Value #I": "CPU Req/Avg Ratio",
               "Value #H": "Mem Req/Max Ratio",
@@ -1291,7 +1291,7 @@
       },
       "options": {
         "cellHeight": "sm",
-        "enablePagination": true,
+        "enablePagination": false,
         "showHeader": true,
         "sortBy": [
           {
@@ -1302,7 +1302,7 @@
       },
       "id": 1,
       "gridPos": {
-        "h": 13,
+        "h": 18,
         "w": 24,
         "x": 0,
         "y": 1
@@ -1318,7 +1318,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 14
+        "y": 19
       },
       "panels": [
         {
@@ -1416,7 +1416,7 @@
             "h": 11,
             "w": 24,
             "x": 0,
-            "y": 15
+            "y": 20
           }
         },
         {
@@ -1514,7 +1514,7 @@
             "h": 10,
             "w": 24,
             "x": 0,
-            "y": 26
+            "y": 31
           }
         },
         {
@@ -1613,7 +1613,7 @@
             "h": 10,
             "w": 24,
             "x": 0,
-            "y": 36
+            "y": 41
           }
         },
         {
@@ -1678,7 +1678,7 @@
             "h": 9,
             "w": 24,
             "x": 0,
-            "y": 46
+            "y": 51
           }
         }
       ]

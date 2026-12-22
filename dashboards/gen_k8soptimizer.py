@@ -32,7 +32,6 @@ KINDS = {
         "title": "k8soptimizer Resource Dashboard",
         "tags": ["k8soptimizer"],
         "table_title": "Historical CPU & Memory Baseline ($long_period)",
-        "table_height": 13,
         "sort": "CPU Waste (Cores)",
         "prefix": "kube_workload_container",
         "var_metric": "kube_workload_container_resource_usage_cpu_cores_sum",
@@ -47,7 +46,6 @@ KINDS = {
         "title": "k8soptimizer GitLab Runner Dashboard",
         "tags": ["gitlab-runner", "k8soptimizer"],
         "table_title": "Historical CPU & Memory Baseline ($long_period) - GitLab Runners",
-        "table_height": 34,
         "sort": "CPU Waste (Cores)",
         "prefix": "gitlab_job_container",
         "var_metric": "gitlab_job_container_resource_usage_cpu_cores_max",
@@ -58,7 +56,13 @@ KINDS = {
     },
 }
 
-# Table columns: (refId, column name), in display order after the label columns.
+# Table height (grid units, ~38 px each): fits in a screen, so the rows scroll inside the panel under a fixed header.
+TABLE_HEIGHT = 18
+
+# Columns shown before the label columns.
+FIRST = ["WASTE_MEM", "WASTE_CPU"]
+
+# Table columns: (refId, column name), in display order after the label columns (except FIRST).
 COLUMNS = [("A", "CPU Avg (Cores)"), ("B", "CPU Max (Cores)"), ("REQ_CPU", "CPU Request"),
            ("SUG_CPU", "CPU Suggested"), ("E", "CPU Limit (Cores)"), ("WASTE_CPU", "CPU Waste (Cores)"),
            ("C", "Memory Avg"), ("D", "Memory Max"), ("REQ_MEM", "Memory Request"), ("SUG_MEM", "Memory Suggested"),
@@ -189,7 +193,8 @@ def table(k):
     overrides += [waste("CPU Waste (Cores)", {"id": "decimals", "value": 2}, 0.5, 1),
                   waste("Memory Waste", mem, 2 ** 30, 4 * 2 ** 30),
                   waste("OOM Kills", {"id": "decimals", "value": 0}, 1, 1)]
-    names = labels + [(f"Value #{ref}", col) for ref, col in COLUMNS]
+    values = {ref: (f"Value #{ref}", col) for ref, col in COLUMNS}
+    names = [values[ref] for ref in FIRST] + labels + [v for ref, v in values.items() if ref not in FIRST]
     return {
         "type": "table", "title": k["table_title"], "datasource": DS,
         "description": "Requests and limits against the usage recorded over $long_period, sorted by the CPU "
@@ -215,7 +220,7 @@ def table(k):
                        "inspect": False, "filterable": True},
             "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": None}]}},
             "overrides": overrides},
-        "options": {"cellHeight": "sm", "enablePagination": True, "showHeader": True,
+        "options": {"cellHeight": "sm", "enablePagination": False, "showHeader": True,
                     "sortBy": [{"desc": True, "displayName": k["sort"]}]},
     }
 
@@ -330,8 +335,8 @@ def variables(k):
 def dashboard(k):
     ids = iter(range(1, 100))
     tbl = table(k)
-    tbl.update({"id": next(ids), "gridPos": {"h": k["table_height"], "w": 24, "x": 0, "y": 1}})
-    y = 1 + k["table_height"]
+    tbl.update({"id": next(ids), "gridPos": {"h": TABLE_HEIGHT, "w": 24, "x": 0, "y": 1}})
+    y = 1 + TABLE_HEIGHT
     nested, gy = [], y + 1
     for panel, h in graphs(k):
         panel.update({"id": next(ids), "gridPos": {"h": h, "w": 24, "x": 0, "y": gy}})
