@@ -51,6 +51,10 @@ KINDS = {
         "var_metric": "gitlab_job_container_resource_usage_cpu_cores_max",
         "keys": [("label_gitlab_project", "project", "GitLab Project"),
                  ("label_gitlab_job_name", "job_name", "Job Name")],
+        # The runner's helper container is in every job, without requests: nothing to size.
+        "exclude_container": "helper",
+        # Always the runner's namespace.
+        "hide": ["namespace"],
         "defaults": {"min_memory_investigation_bytes": "4294967296", "min_mem_req_max_ratio": "1",
                      "max_mem_req_max_ratio": "2"},
     },
@@ -83,13 +87,19 @@ FILTERS = [("lower", "min_cpu_requests", "CPU Request"),
            ("greater", "max_mem_req_max_ratio", "Mem Req/Max Ratio")]
 
 
+def selector(k):
+    """Label matchers of the dashboard variables."""
+    return ", ".join(['cluster=~"$cluster"', 'namespace=~"$namespace"',
+                      *[f'{lbl}=~"${var}"' for lbl, var, _ in k["keys"]], 'container=~"$container"',
+                      *([f'container!="{k["exclude_container"]}"'] if "exclude_container" in k else [])])
+
+
 def queries(k):
     """refId -> expression of the baseline table."""
     p = k["prefix"]
     keys = ", ".join(lbl for lbl, _, _ in k["keys"])
     by = f"namespace, {keys}, container"
-    sel = ", ".join([f'cluster=~"$cluster"', f'namespace=~"$namespace"',
-                     *[f'{lbl}=~"${var}"' for lbl, var, _ in k["keys"]], f'container=~"$container"'])
+    sel = selector(k)
 
     def usage(agg, metric):
         fn = "avg_over_time" if agg == "avg" else "max_over_time"
@@ -205,7 +215,7 @@ def table(k):
         "transformations": [
             {"id": "merge", "options": {}},
             {"id": "organize", "options": {
-                "excludeByName": {"Time": True},
+                "excludeByName": {"Time": True, **{lbl: True for lbl in k.get("hide", [])}},
                 "indexByName": {field: i for i, (field, _) in enumerate(names)},
                 "renameByName": dict(names)}},
             {"id": "filterByValue", "options": {
@@ -240,8 +250,7 @@ def graphs(k):
     p = k["prefix"]
     keys = ", ".join(lbl for lbl, _, _ in k["keys"])
     by = f"cluster, namespace, {keys}, container"
-    sel = ", ".join([f'cluster=~"$cluster"', f'namespace=~"$namespace"',
-                     *[f'{lbl}=~"${var}"' for lbl, var, _ in k["keys"]], f'container=~"$container"'])
+    sel = selector(k)
 
     def target(expr, legend, ref, hide=False):
         return {"datasource": DS, "editorMode": "code", "expr": expr, "legendFormat": legend, "range": True,
@@ -303,6 +312,8 @@ def variables(k):
             "refresh": 1, "includeAll": False, "current": {}, "options": []},
            custom("long_period", "Period", [(p, p) for p in ("1d", "3d", "7d", "14d", "30d")], "7d")]
     sel = ['cluster=~"$cluster"']
+    if "exclude_container" in k:
+        sel.append(f'container!="{k["exclude_container"]}"')
     query_vars = [("cluster", "cluster")] + [(lbl, var) for lbl, var, _ in chain]
     for i, (lbl, var) in enumerate(query_vars):
         q = f"label_values({m}{{{', '.join(sel)}}}, {lbl})" if i else f"label_values({m}, {lbl})"

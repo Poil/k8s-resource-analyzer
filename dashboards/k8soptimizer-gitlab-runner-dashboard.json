@@ -109,10 +109,10 @@
           "type": "prometheus",
           "uid": "${datasource}"
         },
-        "definition": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\"}, namespace)",
+        "definition": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", container!=\"helper\"}, namespace)",
         "query": {
           "qryType": 1,
-          "query": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\"}, namespace)",
+          "query": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", container!=\"helper\"}, namespace)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
         "refresh": 1,
@@ -132,10 +132,10 @@
           "type": "prometheus",
           "uid": "${datasource}"
         },
-        "definition": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\"}, label_gitlab_project)",
+        "definition": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", container!=\"helper\", namespace=~\"$namespace\"}, label_gitlab_project)",
         "query": {
           "qryType": 1,
-          "query": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\"}, label_gitlab_project)",
+          "query": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", container!=\"helper\", namespace=~\"$namespace\"}, label_gitlab_project)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
         "refresh": 1,
@@ -155,10 +155,10 @@
           "type": "prometheus",
           "uid": "${datasource}"
         },
-        "definition": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\"}, label_gitlab_job_name)",
+        "definition": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", container!=\"helper\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\"}, label_gitlab_job_name)",
         "query": {
           "qryType": 1,
-          "query": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\"}, label_gitlab_job_name)",
+          "query": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", container!=\"helper\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\"}, label_gitlab_job_name)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
         "refresh": 1,
@@ -178,10 +178,10 @@
           "type": "prometheus",
           "uid": "${datasource}"
         },
-        "definition": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\"}, container)",
+        "definition": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", container!=\"helper\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\"}, container)",
         "query": {
           "qryType": 1,
-          "query": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\"}, container)",
+          "query": "label_values(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", container!=\"helper\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\"}, container)",
           "refId": "PrometheusVariableQueryEditor-VariableQuery"
         },
         "refresh": 1,
@@ -578,7 +578,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "clamp_min(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_requests{resource=\"memory\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n)\n  - on(namespace, label_gitlab_project, label_gitlab_job_name, container)\n  max(max_over_time(gitlab_job_container_resource_usage_memory_bytes_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container),\n  0\n)",
+          "expr": "clamp_min(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_requests{resource=\"memory\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\", $Filters}[$long_period])\n)\n  - on(namespace, label_gitlab_project, label_gitlab_job_name, container)\n  max(max_over_time(gitlab_job_container_resource_usage_memory_bytes_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container),\n  0\n)",
           "format": "table",
           "instant": true,
           "range": false,
@@ -590,7 +590,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "clamp_min(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n)\n  - on(namespace, label_gitlab_project, label_gitlab_job_name, container)\n  max(max_over_time(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container),\n  0\n)",
+          "expr": "clamp_min(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\", $Filters}[$long_period])\n)\n  - on(namespace, label_gitlab_project, label_gitlab_job_name, container)\n  max(max_over_time(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container),\n  0\n)",
           "format": "table",
           "instant": true,
           "range": false,
@@ -602,7 +602,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "avg(avg_over_time(gitlab_job_container_resource_usage_cpu_cores_avg{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)",
+          "expr": "avg(avg_over_time(gitlab_job_container_resource_usage_cpu_cores_avg{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)",
           "format": "table",
           "instant": true,
           "range": false,
@@ -614,7 +614,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "max(max_over_time(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)",
+          "expr": "max(max_over_time(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)",
           "format": "table",
           "instant": true,
           "range": false,
@@ -626,7 +626,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n)",
+          "expr": "max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\", $Filters}[$long_period])\n)",
           "format": "table",
           "instant": true,
           "range": false,
@@ -638,7 +638,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "ceil(\n  max(quantile_over_time(0.95, gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)\n  * 1.15 * 100\n) / 100",
+          "expr": "ceil(\n  max(quantile_over_time(0.95, gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)\n  * 1.15 * 100\n) / 100",
           "format": "table",
           "instant": true,
           "range": false,
@@ -650,7 +650,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_limits{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n)",
+          "expr": "max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_limits{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\", $Filters}[$long_period])\n)",
           "format": "table",
           "instant": true,
           "range": false,
@@ -662,7 +662,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "avg(avg_over_time(gitlab_job_container_resource_usage_memory_bytes_avg{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)",
+          "expr": "avg(avg_over_time(gitlab_job_container_resource_usage_memory_bytes_avg{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)",
           "format": "table",
           "instant": true,
           "range": false,
@@ -674,7 +674,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "max(max_over_time(gitlab_job_container_resource_usage_memory_bytes_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)",
+          "expr": "max(max_over_time(gitlab_job_container_resource_usage_memory_bytes_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)",
           "format": "table",
           "instant": true,
           "range": false,
@@ -686,7 +686,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_requests{resource=\"memory\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n)",
+          "expr": "max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_requests{resource=\"memory\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\", $Filters}[$long_period])\n)",
           "format": "table",
           "instant": true,
           "range": false,
@@ -698,7 +698,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "ceil(\n  max(max_over_time(gitlab_job_container_resource_usage_memory_bytes_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)\n  * 1.2 / 67108864\n) * 67108864",
+          "expr": "ceil(\n  max(max_over_time(gitlab_job_container_resource_usage_memory_bytes_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)\n  * 1.2 / 67108864\n) * 67108864",
           "format": "table",
           "instant": true,
           "range": false,
@@ -710,7 +710,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_limits{resource=\"memory\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n)",
+          "expr": "max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_limits{resource=\"memory\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\", $Filters}[$long_period])\n)",
           "format": "table",
           "instant": true,
           "range": false,
@@ -722,7 +722,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n    last_over_time(gitlab_job_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n  )\n  /\n  (max(max_over_time(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container) > 0)\n)",
+          "expr": "(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n    last_over_time(gitlab_job_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\", $Filters}[$long_period])\n  )\n  /\n  (max(max_over_time(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container) > 0)\n)",
           "format": "table",
           "instant": true,
           "range": false,
@@ -734,7 +734,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n    last_over_time(gitlab_job_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n  )\n  /\n  (avg(avg_over_time(gitlab_job_container_resource_usage_cpu_cores_avg{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container) > 0)\n)",
+          "expr": "(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n    last_over_time(gitlab_job_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\", $Filters}[$long_period])\n  )\n  /\n  (avg(avg_over_time(gitlab_job_container_resource_usage_cpu_cores_avg{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container) > 0)\n)",
           "format": "table",
           "instant": true,
           "range": false,
@@ -746,7 +746,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n    last_over_time(gitlab_job_container_resource_requests{resource=\"memory\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n  )\n  /\n  (max(max_over_time(gitlab_job_container_resource_usage_memory_bytes_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container) > 0)\n)",
+          "expr": "(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n    last_over_time(gitlab_job_container_resource_requests{resource=\"memory\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\", $Filters}[$long_period])\n  )\n  /\n  (max(max_over_time(gitlab_job_container_resource_usage_memory_bytes_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container) > 0)\n)",
           "format": "table",
           "instant": true,
           "range": false,
@@ -758,7 +758,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "max(max_over_time(gitlab_job_container_resource_usage_memory_oom_killed{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)",
+          "expr": "max(max_over_time(gitlab_job_container_resource_usage_memory_oom_killed{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)",
           "format": "table",
           "instant": true,
           "range": false,
@@ -774,7 +774,8 @@
           "id": "organize",
           "options": {
             "excludeByName": {
-              "Time": true
+              "Time": true,
+              "namespace": true
             },
             "indexByName": {
               "namespace": 0,
@@ -1361,7 +1362,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "min by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_cpu_cores_min{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
+              "expr": "min by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_cpu_cores_min{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\"})",
               "legendFormat": "Min - {{container}}",
               "range": true,
               "refId": "A",
@@ -1373,7 +1374,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "avg by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_cpu_cores_avg{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
+              "expr": "avg by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_cpu_cores_avg{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\"})",
               "legendFormat": "Avg - {{container}}",
               "range": true,
               "refId": "B",
@@ -1385,7 +1386,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "max by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
+              "expr": "max by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\"})",
               "legendFormat": "Max - {{container}}",
               "range": true,
               "refId": "C",
@@ -1397,7 +1398,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "sum by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_cpu_cores_sum{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
+              "expr": "sum by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_cpu_cores_sum{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\"})",
               "legendFormat": "Sum - {{container}}",
               "range": true,
               "refId": "D"
@@ -1459,7 +1460,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "min by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_memory_bytes_min{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
+              "expr": "min by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_memory_bytes_min{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\"})",
               "legendFormat": "Min - {{container}}",
               "range": true,
               "refId": "A",
@@ -1471,7 +1472,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "avg by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_memory_bytes_avg{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
+              "expr": "avg by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_memory_bytes_avg{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\"})",
               "legendFormat": "Avg - {{container}}",
               "range": true,
               "refId": "B",
@@ -1483,7 +1484,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "max by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_memory_bytes_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
+              "expr": "max by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_memory_bytes_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\"})",
               "legendFormat": "Max - {{container}}",
               "range": true,
               "refId": "C",
@@ -1495,7 +1496,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "sum by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_memory_bytes_sum{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
+              "expr": "sum by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_memory_bytes_sum{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\"})",
               "legendFormat": "Sum - {{container}}",
               "range": true,
               "refId": "D"
@@ -1557,7 +1558,7 @@
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "max by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_memory_oom_killed{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\"})",
+              "expr": "max by (cluster, namespace, label_gitlab_project, label_gitlab_job_name, container) (gitlab_job_container_resource_usage_memory_oom_killed{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"helper\"})",
               "legendFormat": "{{container}}",
               "range": true,
               "refId": "A"
