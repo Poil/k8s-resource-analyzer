@@ -578,6 +578,30 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
+          "expr": "clamp_min(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_requests{resource=\"memory\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n)\n  - on(namespace, label_gitlab_project, label_gitlab_job_name, container)\n  max(max_over_time(gitlab_job_container_resource_usage_memory_bytes_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container),\n  0\n)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "WASTE_MEM"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "clamp_min(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n)\n  - on(namespace, label_gitlab_project, label_gitlab_job_name, container)\n  max(max_over_time(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container),\n  0\n)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "WASTE_CPU"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
           "expr": "avg(avg_over_time(gitlab_job_container_resource_usage_cpu_cores_avg{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container)",
           "format": "table",
           "instant": true,
@@ -631,18 +655,6 @@
           "instant": true,
           "range": false,
           "refId": "E"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "editorMode": "code",
-          "expr": "clamp_min(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n)\n  - on(namespace, label_gitlab_project, label_gitlab_job_name, container)\n  max(max_over_time(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container),\n  0\n)",
-          "format": "table",
-          "instant": true,
-          "range": false,
-          "refId": "WASTE_CPU"
         },
         {
           "datasource": {
@@ -710,18 +722,6 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "clamp_min(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n  last_over_time(gitlab_job_container_resource_requests{resource=\"memory\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n)\n  - on(namespace, label_gitlab_project, label_gitlab_job_name, container)\n  max(max_over_time(gitlab_job_container_resource_usage_memory_bytes_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container),\n  0\n)",
-          "format": "table",
-          "instant": true,
-          "range": false,
-          "refId": "WASTE_MEM"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "editorMode": "code",
           "expr": "(\n  max by (namespace, label_gitlab_project, label_gitlab_job_name, container) (\n    last_over_time(gitlab_job_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", $Filters}[$long_period])\n  )\n  /\n  (max(max_over_time(gitlab_job_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", label_gitlab_project=~\"$project\", label_gitlab_job_name=~\"$job_name\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, label_gitlab_project, label_gitlab_job_name, container) > 0)\n)",
           "format": "table",
           "instant": true,
@@ -777,12 +777,12 @@
               "Time": true
             },
             "indexByName": {
-              "Value #WASTE_MEM": 0,
-              "Value #WASTE_CPU": 1,
-              "namespace": 2,
-              "label_gitlab_project": 3,
-              "label_gitlab_job_name": 4,
-              "container": 5,
+              "namespace": 0,
+              "label_gitlab_project": 1,
+              "label_gitlab_job_name": 2,
+              "container": 3,
+              "Value #WASTE_MEM": 4,
+              "Value #WASTE_CPU": 5,
               "Value #A": 6,
               "Value #B": 7,
               "Value #REQ_CPU": 8,
@@ -799,12 +799,12 @@
               "Value #OOM": 19
             },
             "renameByName": {
-              "Value #WASTE_MEM": "Memory Waste",
-              "Value #WASTE_CPU": "CPU Waste (Cores)",
               "namespace": "Namespace",
               "label_gitlab_project": "GitLab Project",
               "label_gitlab_job_name": "Job Name",
               "container": "Container",
+              "Value #WASTE_MEM": "Memory Waste",
+              "Value #WASTE_CPU": "CPU Waste (Cores)",
               "Value #A": "CPU Avg (Cores)",
               "Value #B": "CPU Max (Cores)",
               "Value #REQ_CPU": "CPU Request",

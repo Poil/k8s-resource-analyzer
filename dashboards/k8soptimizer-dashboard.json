@@ -554,6 +554,30 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
+          "expr": "clamp_min(\n  max by (namespace, workload, container) (\n  kube_workload_container_resource_requests{resource=\"memory\", cluster=~\"$cluster\", namespace=~\"$namespace\", workload=~\"$workload\", container=~\"$container\", $Filters}\n)\n  - on(namespace, workload, container)\n  max(max_over_time(kube_workload_container_resource_usage_memory_bytes_max{cluster=~\"$cluster\", namespace=~\"$namespace\", workload=~\"$workload\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, workload, container),\n  0\n)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "WASTE_MEM"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
+          "expr": "clamp_min(\n  max by (namespace, workload, container) (\n  kube_workload_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", workload=~\"$workload\", container=~\"$container\", $Filters}\n)\n  - on(namespace, workload, container)\n  max(max_over_time(kube_workload_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", workload=~\"$workload\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, workload, container),\n  0\n)",
+          "format": "table",
+          "instant": true,
+          "range": false,
+          "refId": "WASTE_CPU"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "editorMode": "code",
           "expr": "avg(avg_over_time(kube_workload_container_resource_usage_cpu_cores_avg{cluster=~\"$cluster\", namespace=~\"$namespace\", workload=~\"$workload\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, workload, container)",
           "format": "table",
           "instant": true,
@@ -607,18 +631,6 @@
           "instant": true,
           "range": false,
           "refId": "E"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "editorMode": "code",
-          "expr": "clamp_min(\n  max by (namespace, workload, container) (\n  kube_workload_container_resource_requests{resource=\"cpu\", cluster=~\"$cluster\", namespace=~\"$namespace\", workload=~\"$workload\", container=~\"$container\", $Filters}\n)\n  - on(namespace, workload, container)\n  max(max_over_time(kube_workload_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", workload=~\"$workload\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, workload, container),\n  0\n)",
-          "format": "table",
-          "instant": true,
-          "range": false,
-          "refId": "WASTE_CPU"
         },
         {
           "datasource": {
@@ -686,18 +698,6 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "clamp_min(\n  max by (namespace, workload, container) (\n  kube_workload_container_resource_requests{resource=\"memory\", cluster=~\"$cluster\", namespace=~\"$namespace\", workload=~\"$workload\", container=~\"$container\", $Filters}\n)\n  - on(namespace, workload, container)\n  max(max_over_time(kube_workload_container_resource_usage_memory_bytes_max{cluster=~\"$cluster\", namespace=~\"$namespace\", workload=~\"$workload\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, workload, container),\n  0\n)",
-          "format": "table",
-          "instant": true,
-          "range": false,
-          "refId": "WASTE_MEM"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "editorMode": "code",
           "expr": "(\n  max by (namespace, workload, container) (\n    kube_pod_container_resource_requests{resource=\"cpu\", cluster=~\".*$cluster.*\", namespace=~\"$namespace\", container=~\"$container\", $Filters} \n    * on(cluster, namespace, pod) group_left(workload) \n    label_replace(\n      max by (cluster, namespace, pod) (kube_pod_info{cluster=~\".*$cluster.*\", namespace=~\"$namespace\"}), \n      \"workload\", \"$1\", \"pod\", \"^(.*?)(?:-[0-9a-f]{7,10}-[0-9a-z]{5}|-[0-9a-z]{5}|-[0-9]+)?$\"\n    )\n  )\n  / ignoring(cluster)\n  (max(max_over_time(kube_workload_container_resource_usage_cpu_cores_max{cluster=~\"$cluster\", namespace=~\"$namespace\", workload=~\"$workload\", container=~\"$container\", container!=\"\", $Filters}[$long_period])) by (namespace, workload, container) > 0)\n)",
           "format": "table",
           "instant": true,
@@ -753,11 +753,11 @@
               "Time": true
             },
             "indexByName": {
-              "Value #WASTE_MEM": 0,
-              "Value #WASTE_CPU": 1,
-              "namespace": 2,
-              "workload": 3,
-              "container": 4,
+              "namespace": 0,
+              "workload": 1,
+              "container": 2,
+              "Value #WASTE_MEM": 3,
+              "Value #WASTE_CPU": 4,
               "Value #A": 5,
               "Value #B": 6,
               "Value #REQ_CPU": 7,
@@ -774,11 +774,11 @@
               "Value #OOM": 18
             },
             "renameByName": {
-              "Value #WASTE_MEM": "Memory Waste",
-              "Value #WASTE_CPU": "CPU Waste (Cores)",
               "namespace": "Namespace",
               "workload": "Workload",
               "container": "Container",
+              "Value #WASTE_MEM": "Memory Waste",
+              "Value #WASTE_CPU": "CPU Waste (Cores)",
               "Value #A": "CPU Avg (Cores)",
               "Value #B": "CPU Max (Cores)",
               "Value #REQ_CPU": "CPU Request",
